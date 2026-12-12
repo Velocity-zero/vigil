@@ -21,21 +21,23 @@ Third-party webhook producers (payments, authentication, source control, and Saa
 - [x] Reusable Zod request body validation middleware (`validateRequest.js`)
 - [x] Operator authentication (`POST /api/auth/google`, `POST /api/auth/demo`, `GET /api/auth/me`, `POST /api/auth/logout`) using HTTP-only JWT cookies (`vigil_token`)
 - [x] React `AuthContext` and monochrome `LoginPage` supporting 1-click Demo Developer login and Google Sign-In
+- [x] Endpoints CRUD API (`/api/endpoints`) with auto-generated URL-safe slugs and ownership enforcement
+- [x] Public webhook ingest hot path (`POST /ingest/:slug`) with dedicated rate limiting, optional HMAC-SHA256 verification, and `202 Accepted` async delivery
+- [x] Delivery engine (`deliveryService.js`) with 4000ms `AbortController` timeout, `DeliveryAttempt` logging, and strict `2xx`/`4xx`/`5xx` routing
+- [x] Background retry scheduler (`retryScheduler.js`) polling every 5s with exponential (`10s → 30s → 90s`) and fixed backoff
+- [x] Dead-letter email alerting (`alertService.js`) via Nodemailer with safe `[AlertService - Dry Run]` fallback
+- [x] Events, stats, and manual replay API (`/api/events/stats`, `/api/events`, `/api/events/:id`, `/api/events/:id/replay`)
+- [x] 5-switch Fault Simulator & Mock Merchant Target (`/api/simulator/state`, `/api/simulator/mode`, `/api/simulator/mock-target`)
 
 ### Planned
-- [ ] Webhook endpoint registration, signing secrets, and signature verification
-- [ ] Ingest pipeline with Zod payload validation and idempotency tracking
-- [ ] Automated retry worker with exponential backoff and dead-letter queue routing
-- [ ] Manual single and bulk dead-letter event replay from the console
-- [ ] Failure alerting (Nodemailer email notifications on dead-letter transition)
-- [ ] Searchable event log, payload inspector, and delivery timeline UI
+- [ ] Operator dashboard UI (endpoints manager, event log, payload inspector, delivery timeline, and 5-switch simulator panel)
 
 ---
 
 ## 3. Technologies Used
 
 - **Database:** MongoDB Atlas with Mongoose ODM
-- **Backend:** Node.js (ES Modules), Express.js, Helmet, CORS, `cookie-parser`, `express-rate-limit`, `jsonwebtoken`, `google-auth-library`, Zod, `dotenv`
+- **Backend:** Node.js (ES Modules), Express.js, Helmet, CORS, `cookie-parser`, `express-rate-limit`, `jsonwebtoken`, `google-auth-library`, Nodemailer, Zod, `dotenv`
 - **Frontend:** React, Vite, Tailwind CSS, Axios, `@react-oauth/google`, `lucide-react`
 - **Tooling & CI:** ESLint, Nodemon, GitHub Actions
 
@@ -76,12 +78,23 @@ vigil/
 │   │   │   ├── WebhookEvent.js    # Ingested payloads, status & 7-day TTL
 │   │   │   └── DeliveryAttempt.js # Per-attempt HTTP response & latency logs
 │   │   ├── controllers/
-│   │   │   ├── authController.js  # Google OAuth, Demo login, /me, logout
-│   │   │   └── healthController.js # GET /api/health (returns server + DB status)
+│   │   │   ├── authController.js      # Google OAuth, Demo login, /me, logout
+│   │   │   ├── endpointController.js  # CRUD for webhook endpoints
+│   │   │   ├── eventController.js     # Stats, event list, timeline & manual replay
+│   │   │   ├── healthController.js    # GET /api/health (returns server + DB status)
+│   │   │   ├── ingestController.js    # POST /ingest/:slug async webhook ingest
+│   │   │   └── simulatorController.js # 5-switch fault simulator & mock target
 │   │   ├── routes/
 │   │   │   ├── authRoutes.js
-│   │   │   └── healthRoutes.js
-│   │   ├── services/              # Retry & alert services (added in later steps)
+│   │   │   ├── endpointRoutes.js
+│   │   │   ├── eventRoutes.js
+│   │   │   ├── healthRoutes.js
+│   │   │   ├── ingestRoutes.js
+│   │   │   └── simulatorRoutes.js
+│   │   ├── services/
+│   │   │   ├── alertService.js        # Nodemailer DLQ email alerts + dry-run fallback
+│   │   │   ├── deliveryService.js     # 4000ms HTTP delivery & status/retry engine
+│   │   │   └── retryScheduler.js      # 5s background worker for due RETRYING events
 │   │   ├── middleware/
 │   │   │   ├── errorHandler.js    # Centralized 404 & Express error handler
 │   │   │   ├── requireAuth.js     # Verifies HTTP-only vigil_token JWT cookie
@@ -107,6 +120,28 @@ MongoDB was chosen for Vigil because webhook producers emit arbitrary, evolving 
   - `{ createdAt: 1 }` with `expireAfterSeconds: 604800` — MongoDB TTL index automatically purging webhook events after 7 days.
 - **`DeliveryAttempt`** (`eventId`, `attemptNumber`, `httpStatus`, `responseBody`, `latencyMs`, `error`):
   - `{ eventId: 1, attemptNumber: 1 }` — ordered delivery timeline lookups for each webhook event.
+
+### API Routes Reference
+
+| Method & Path | Auth | Description |
+| :--- | :--- | :--- |
+| `GET /api/health` | Public | Server & MongoDB connection health check |
+| `POST /api/auth/google` | Public | Verify Google ID token and issue HTTP-only `vigil_token` cookie |
+| `POST /api/auth/demo` | Public | 1-click Demo Developer login (`demo@vigil.dev`) |
+| `GET /api/auth/me` | Cookie | Return authenticated operator profile |
+| `POST /api/auth/logout` | Public | Clear `vigil_token` cookie |
+| `GET /api/endpoints` | Cookie | List endpoints owned by current user |
+| `POST /api/endpoints` | Cookie | Create endpoint (auto-generates slug if omitted) |
+| `PATCH /api/endpoints/:id` | Cookie | Update owned endpoint settings or active flag |
+| `DELETE /api/endpoints/:id` | Cookie | Delete owned endpoint |
+| `POST /ingest/:slug` | Public (HMAC opt.) | Rate-limited webhook ingest returning `202 Accepted` |
+| `GET /api/events/stats` | Cookie | Aggregate event counts & delivery rate |
+| `GET /api/events` | Cookie | Paginated event list filterable by `status` and `endpointId` |
+| `GET /api/events/:id` | Cookie | Event details with chronological `DeliveryAttempt` log |
+| `POST /api/events/:id/replay` | Cookie | Trigger immediate manual replay delivery |
+| `GET /api/simulator/state` | Cookie | Read current in-memory 5-switch simulator state |
+| `PATCH /api/simulator/mode` | Cookie | Switch fault mode (`ONLINE`, `DOWN`, `RESTARTING`, `BAD_REQUEST`, `TIMEOUT`) or reset |
+| `POST /api/simulator/mock-target` | Public | Mock merchant webhook receiver honoring simulator mode |
 
 ---
 
@@ -162,7 +197,8 @@ _Placeholder — Screenshots and live demo links will be added once core webhook
 
 ## 8. Known Limitations
 
-- Webhook ingestion (`/ingest/:slug`), endpoint CRUD, retry scheduling, dead-letter replay, and email alerting are not yet implemented (planned for Step 3).
+- React dashboard views for managing endpoints, inspecting payloads/attempts, replaying DLQ events, and toggling the fault simulator are not yet built (planned for Step 4).
+- Simulator state (`simulatorController.js`) is stored in memory and resets when the Node server restarts.
 - Google Sign-In button is disabled unless `VITE_GOOGLE_CLIENT_ID` (client) and `GOOGLE_CLIENT_ID` (server) are configured; the 1-click Demo Developer login works out-of-the-box.
 - Startup requires an active MongoDB connection; `server.js` exits if `connectDatabase()` fails.
 
@@ -174,4 +210,5 @@ _Placeholder — Screenshots and live demo links will be added once core webhook
 | :--- | :--- | :--- | :--- |
 | Step 1: Monorepo Boilerplate, DB Connection, CI & Health Check | Generated the `server/` and `client/` directory structure, Express middleware stack, `connectDatabase.js`, `GET /api/health`, monochrome React status shell, GitHub Actions CI workflow, and initial `README.md`. | Reviewed generated environment variables, Express middleware order, `npm run lint` in `server/`, `npm run build` in `client/`, and local `/api/health` response against MongoDB. | Clean, modular boilerplate passing lint and Vite build checks, ready for Step 2 data models. |
 | Step 2: Data Models, Validation Middleware & Auth Flow | Created the 4 Mongoose schemas with compound/TTL indexes, `validateRequest` Zod middleware, HTTP-only JWT cookie auth (`requireAuth`, Google OAuth + Demo Developer login, `/me`, logout), `AuthContext`, and monochrome `LoginPage`. | Verified `npm run lint` and `node --check` in `server/`, `npm run build` in `client/`, and tested `/api/auth/demo`, `/api/auth/me`, validation 400 responses, and `/api/auth/logout` against MongoDB Atlas. | Core persistence schema and full cookie-based authentication flow verified and ready for Step 3 webhook engine. |
-| Step 3: _Upcoming_ | _Pending_ | _Pending_ | _Pending_ |
+| Step 3: Core Webhook Engine, Retry Worker, DLQ Alerts & Fault Simulator | Implemented `/api/endpoints` CRUD, `/ingest/:slug` async hot path with optional HMAC verification, `deliveryService.js` (4000ms timeout + `2xx`/`4xx`/`5xx` routing), 5s `retryScheduler.js`, `alertService.js` (Nodemailer + dry-run fallback), `/api/events` stats/replay, and the 5-switch `/api/simulator` routes. | Verified `npm run lint`, `node --check`, `npm run build`, and ran an end-to-end test against MongoDB Atlas covering `DOWN` (503 → `RETRYING`), `BAD_REQUEST` (400 → `DEAD_LETTER`), `ONLINE` + manual replay (`DELIVERED` + `subscriptionStatus: ACTIVE`), `RESTARTING` recovery, and `TIMEOUT` (`4000ms` abort). | Full backend webhook ingest, retry, dead-letter, and replay engine verified end-to-end. |
+| Step 4: _Upcoming_ | _Pending_ | _Pending_ | _Pending_ |
