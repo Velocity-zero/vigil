@@ -17,22 +17,26 @@ Third-party webhook producers (payments, authentication, source control, and Saa
 - [x] `GET /api/health` endpoint reporting server status, database connection state, and ISO timestamp
 - [x] Minimal monochrome React + Vite + Tailwind CSS status shell calling `GET /api/health`
 - [x] GitHub Actions CI pipeline running server lint/syntax checks and client production builds
+- [x] Core MongoDB Mongoose schemas (`User`, `Endpoint`, `WebhookEvent`, `DeliveryAttempt`) with compound, worker, and 7-day TTL indexes
+- [x] Reusable Zod request body validation middleware (`validateRequest.js`)
+- [x] Operator authentication (`POST /api/auth/google`, `POST /api/auth/demo`, `GET /api/auth/me`, `POST /api/auth/logout`) using HTTP-only JWT cookies (`vigil_token`)
+- [x] React `AuthContext` and monochrome `LoginPage` supporting 1-click Demo Developer login and Google Sign-In
 
 ### Planned
 - [ ] Webhook endpoint registration, signing secrets, and signature verification
 - [ ] Ingest pipeline with Zod payload validation and idempotency tracking
 - [ ] Automated retry worker with exponential backoff and dead-letter queue routing
 - [ ] Manual single and bulk dead-letter event replay from the console
-- [ ] Operator authentication (JWT + Google OAuth) and failure alerting (email notifications)
+- [ ] Failure alerting (Nodemailer email notifications on dead-letter transition)
 - [ ] Searchable event log, payload inspector, and delivery timeline UI
 
 ---
 
 ## 3. Technologies Used
 
-- **Database:** MongoDB with Mongoose ODM
-- **Backend:** Node.js (ES Modules), Express.js, Helmet, CORS, `express-rate-limit`, Zod, `dotenv`
-- **Frontend:** React, Vite, Tailwind CSS, Axios, `lucide-react`
+- **Database:** MongoDB Atlas with Mongoose ODM
+- **Backend:** Node.js (ES Modules), Express.js, Helmet, CORS, `cookie-parser`, `express-rate-limit`, `jsonwebtoken`, `google-auth-library`, Zod, `dotenv`
+- **Frontend:** React, Vite, Tailwind CSS, Axios, `@react-oauth/google`, `lucide-react`
 - **Tooling & CI:** ESLint, Nodemon, GitHub Actions
 
 ---
@@ -49,11 +53,13 @@ vigil/
 ├── client/                        # React + Vite + Tailwind CSS frontend
 │   ├── src/
 │   │   ├── components/            # Reusable UI components
-│   │   ├── pages/                 # Page-level views
-│   │   ├── context/               # Auth & global state
-│   │   ├── services/              # API client (Axios)
-│   │   │   └── apiClient.js
-│   │   ├── App.jsx                # Minimal monochrome landing/status shell
+│   │   ├── pages/
+│   │   │   └── LoginPage.jsx      # Monochrome login screen (Demo + Google OAuth)
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx    # Session verification & auth actions
+│   │   ├── services/
+│   │   │   └── apiClient.js       # Credentialed Axios API client
+│   │   ├── App.jsx                # Auth-gated shell & health status view
 │   │   ├── index.css              # Tailwind CSS entry
 │   │   └── main.jsx
 │   ├── .env.example
@@ -64,15 +70,23 @@ vigil/
 │   ├── src/
 │   │   ├── config/
 │   │   │   └── connectDatabase.js # MongoDB connection with clean error logging
-│   │   ├── models/                # Mongoose schemas (added in Step 2)
+│   │   ├── models/
+│   │   │   ├── User.js            # Operator & demo user accounts
+│   │   │   ├── Endpoint.js        # Webhook target routes & retry policies
+│   │   │   ├── WebhookEvent.js    # Ingested payloads, status & 7-day TTL
+│   │   │   └── DeliveryAttempt.js # Per-attempt HTTP response & latency logs
 │   │   ├── controllers/
+│   │   │   ├── authController.js  # Google OAuth, Demo login, /me, logout
 │   │   │   └── healthController.js # GET /api/health (returns server + DB status)
 │   │   ├── routes/
+│   │   │   ├── authRoutes.js
 │   │   │   └── healthRoutes.js
 │   │   ├── services/              # Retry & alert services (added in later steps)
 │   │   ├── middleware/
-│   │   │   └── errorHandler.js    # Centralized 404 & Express error handler
-│   │   ├── app.js                 # Express app setup (CORS, JSON limit 100kb, routes)
+│   │   │   ├── errorHandler.js    # Centralized 404 & Express error handler
+│   │   │   ├── requireAuth.js     # Verifies HTTP-only vigil_token JWT cookie
+│   │   │   └── validateRequest.js # Reusable Zod req.body validation
+│   │   ├── app.js                 # Express app setup (CORS, cookies, 100kb JSON, routes)
 │   │   └── server.js              # Entry point: connects DB, then starts server
 │   ├── .env.example
 │   ├── eslint.config.js
@@ -80,6 +94,19 @@ vigil/
 ├── .gitignore
 └── README.md
 ```
+
+### Database Schema & Indexing Strategy
+
+MongoDB was chosen for Vigil because webhook producers emit arbitrary, evolving JSON payloads and HTTP headers (`Mixed` document fields) that store cleanly without brittle migrations, while native TTL and compound indexes handle operational lifecycle at the database layer:
+
+- **`User`** (`googleId` sparse unique, `email` unique lowercase, `name`, `avatar`, `isDemo`) — supports both Google OAuth and zero-config Demo Developer logins.
+- **`Endpoint`** (`userId` indexed, `name`, `slug` unique, `targetUrl`, `secret` random hex, `retryPolicy`, `alertEmail`, `isActive`) — maps `/ingest/:slug` to forwarding targets and per-endpoint retry settings.
+- **`WebhookEvent`** (`endpointId`, `headers`, `payload`, `status`, `attemptCount`, `nextRetryAt`, `lastError`):
+  - `{ endpointId: 1, status: 1, createdAt: -1 }` — fast dashboard filtering and reverse-chronological pagination per endpoint.
+  - `{ status: 1, nextRetryAt: 1 }` — efficient polling index for the background retry scheduler.
+  - `{ createdAt: 1 }` with `expireAfterSeconds: 604800` — MongoDB TTL index automatically purging webhook events after 7 days.
+- **`DeliveryAttempt`** (`eventId`, `attemptNumber`, `httpStatus`, `responseBody`, `latencyMs`, `error`):
+  - `{ eventId: 1, attemptNumber: 1 }` — ordered delivery timeline lookups for each webhook event.
 
 ---
 
@@ -135,8 +162,8 @@ _Placeholder — Screenshots and live demo links will be added once core webhook
 
 ## 8. Known Limitations
 
-- Current milestone only includes the project boilerplate, database connection, `/api/health` endpoint, CI workflow, and monochrome status shell.
-- Webhook ingestion, persistence models, retry scheduling, dead-letter replay, authentication, and alerting are not yet implemented.
+- Webhook ingestion (`/ingest/:slug`), endpoint CRUD, retry scheduling, dead-letter replay, and email alerting are not yet implemented (planned for Step 3).
+- Google Sign-In button is disabled unless `VITE_GOOGLE_CLIENT_ID` (client) and `GOOGLE_CLIENT_ID` (server) are configured; the 1-click Demo Developer login works out-of-the-box.
 - Startup requires an active MongoDB connection; `server.js` exits if `connectDatabase()` fails.
 
 ---
@@ -146,5 +173,5 @@ _Placeholder — Screenshots and live demo links will be added once core webhook
 | Task | How Code0 Helped | What I Independently Verified | Final Outcome |
 | :--- | :--- | :--- | :--- |
 | Step 1: Monorepo Boilerplate, DB Connection, CI & Health Check | Generated the `server/` and `client/` directory structure, Express middleware stack, `connectDatabase.js`, `GET /api/health`, monochrome React status shell, GitHub Actions CI workflow, and initial `README.md`. | Reviewed generated environment variables, Express middleware order, `npm run lint` in `server/`, `npm run build` in `client/`, and local `/api/health` response against MongoDB. | Clean, modular boilerplate passing lint and Vite build checks, ready for Step 2 data models. |
-| Step 2: _Upcoming_ | _Pending_ | _Pending_ | _Pending_ |
+| Step 2: Data Models, Validation Middleware & Auth Flow | Created the 4 Mongoose schemas with compound/TTL indexes, `validateRequest` Zod middleware, HTTP-only JWT cookie auth (`requireAuth`, Google OAuth + Demo Developer login, `/me`, logout), `AuthContext`, and monochrome `LoginPage`. | Verified `npm run lint` and `node --check` in `server/`, `npm run build` in `client/`, and tested `/api/auth/demo`, `/api/auth/me`, validation 400 responses, and `/api/auth/logout` against MongoDB Atlas. | Core persistence schema and full cookie-based authentication flow verified and ready for Step 3 webhook engine. |
 | Step 3: _Upcoming_ | _Pending_ | _Pending_ | _Pending_ |
