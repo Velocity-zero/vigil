@@ -14,10 +14,12 @@ import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 const app = express();
 
 const apiRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 200,
+  windowMs: 60 * 1000,
+  max: 300,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => req.path === '/health' || req.path === '/simulator/mock-target',
+  message: { error: 'Too many API requests, please try again shortly.' },
 });
 
 app.use(helmet());

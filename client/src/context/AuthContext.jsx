@@ -8,6 +8,16 @@ import {
 
 const AuthContext = createContext(null);
 
+function extractAuthErrorMessage(error, fallbackMessage) {
+  if (error.response?.data?.error) {
+    return error.response.data.error;
+  }
+  if (typeof error.response?.data === 'string' && error.response.data.trim()) {
+    return error.response.data;
+  }
+  return fallbackMessage;
+}
+
 /**
  * Provides authentication state and actions across the Vigil application.
  */
@@ -50,8 +60,7 @@ export function AuthProvider({ children }) {
       setUser(authenticatedUser);
       return authenticatedUser;
     } catch (error) {
-      const message = error.response?.data?.error || 'Google sign-in failed';
-      setAuthError(message);
+      setAuthError(extractAuthErrorMessage(error, 'Google sign-in failed'));
       throw error;
     }
   }, []);
@@ -63,8 +72,7 @@ export function AuthProvider({ children }) {
       setUser(demoUser);
       return demoUser;
     } catch (error) {
-      const message = error.response?.data?.error || 'Demo sign-in failed';
-      setAuthError(message);
+      setAuthError(extractAuthErrorMessage(error, 'Demo sign-in failed'));
       throw error;
     }
   }, []);
