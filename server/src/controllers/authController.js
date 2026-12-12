@@ -6,10 +6,12 @@ const AUTH_COOKIE_NAME = 'vigil_token';
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 function getBaseCookieOptions() {
+  const isProduction = process.env.NODE_ENV === 'production';
+
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     path: '/',
   };
 }

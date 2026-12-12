@@ -3,7 +3,7 @@ import Endpoint from '../models/Endpoint.js';
 import WebhookEvent from '../models/WebhookEvent.js';
 import { deliverWebhookEvent } from '../services/deliveryService.js';
 
-function verifyHmacSignature({ secret, rawPayload, signatureHeader }) {
+export function verifyHmacSignature({ secret, rawPayload, signatureHeader }) {
   const normalizedSignature = String(signatureHeader).replace(/^sha256=/i, '').trim();
   const expectedSignature = crypto
     .createHmac('sha256', secret)

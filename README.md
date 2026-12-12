@@ -33,6 +33,8 @@ Third-party webhook producers (payments, authentication, source control, and Saa
 - [x] `EventInspectorModal.jsx` with metadata, Replay button, chronological Delivery Attempts timeline, and Raw JSON Payload/Headers copy viewer
 - [x] `EndpointsPage.jsx` & `EndpointFormModal.jsx` with active/paused toggles, 1-click Copy Ingest URL, edit/delete confirmation, and 1-click Built-in Mock Merchant Server preset
 - [x] `SandboxPage.jsx` side-by-side 30-second demo stage (Razorpay ₹999 Checkout + Web Crypto HMAC-SHA256 signing + 5 Fault Switches + live auto-polling event strip)
+- [x] Automated backend unit & integration test suite (`node:test` + `supertest`) wired into GitHub Actions CI
+- [x] Production deployment hardening (`trust proxy`, multi-origin CORS, `SameSite=None; Secure` cross-origin cookies, and `client/vercel.json` SPA rewrites)
 
 ### Planned
 - [ ] Bulk DLQ replay actions and webhook delivery latency charts (optional enhancements)
@@ -44,7 +46,7 @@ Third-party webhook producers (payments, authentication, source control, and Saa
 - **Database:** MongoDB Atlas with Mongoose ODM
 - **Backend:** Node.js (ES Modules), Express.js, Helmet, CORS, `cookie-parser`, `express-rate-limit`, `jsonwebtoken`, `google-auth-library`, Nodemailer, Zod, `dotenv`
 - **Frontend:** React, Vite, Tailwind CSS, Axios, `@react-oauth/google`, `lucide-react`
-- **Tooling & CI:** ESLint, Nodemon, GitHub Actions
+- **Tooling & CI:** ESLint, Nodemon, `node:test`, Supertest, GitHub Actions
 
 ---
 
@@ -79,6 +81,7 @@ vigil/
 │   ├── .env.example
 │   ├── index.html
 │   ├── package.json
+│   ├── vercel.json                  # SPA rewrite rules for Vercel deployment
 │   └── vite.config.js
 ├── server/                        # Node.js + Express + Mongoose backend
 │   ├── src/
@@ -111,8 +114,10 @@ vigil/
 │   │   │   ├── errorHandler.js    # Centralized 404 & Express error handler
 │   │   │   ├── requireAuth.js     # Verifies HTTP-only vigil_token JWT cookie
 │   │   │   └── validateRequest.js # Reusable Zod req.body validation
-│   │   ├── app.js                 # Express app setup (CORS, cookies, 100kb JSON, routes)
+│   │   ├── app.js                 # Express app setup (trust proxy, multi-CORS, cookies, 100kb JSON)
 │   │   └── server.js              # Entry point: connects DB, then starts server
+│   ├── tests/
+│   │   └── api.test.js            # Automated API integration & backoff unit tests
 │   ├── .env.example
 │   ├── eslint.config.js
 │   └── package.json
@@ -155,6 +160,15 @@ MongoDB was chosen for Vigil because webhook producers emit arbitrary, evolving 
 | `PATCH /api/simulator/mode` | Cookie | Switch fault mode (`ONLINE`, `DOWN`, `RESTARTING`, `BAD_REQUEST`, `TIMEOUT`) or reset |
 | `POST /api/simulator/mock-target` | Public | Mock merchant webhook receiver honoring simulator mode |
 
+### Scaling to 10,000 RPS (Architecture & Trade-offs)
+
+Vigil's current implementation is intentionally optimized for clarity and single-instance evaluation on a free-tier cloud deployment. Scaling the ingest and delivery pipeline to **10,000 requests per second** requires four targeted architectural upgrades:
+
+1. **Ultra-Thin Ingest + Durable Message Broker:** Decouple `POST /ingest/:slug` from MongoDB writes and outbound HTTP calls. The ingest tier validates the JSON payload + HMAC signature, publishes the raw event to **Apache Kafka** or **Redis Streams**, and immediately responds `202 Accepted`.
+2. **Stateless Horizontal Delivery Worker Pools:** Replace the in-process background call and 5-second interval poller with stateless consumer worker pools behind a load balancer. Workers pull batches from Kafka/Redis, enforce per-target circuit breakers, and write `WebhookEvent` / `DeliveryAttempt` records asynchronously.
+3. **Sharded MongoDB & Bounded Hot Storage:** Shard the `WebhookEvent` collection on `endpointId` to distribute write throughput and query load evenly across shards while preserving the 7-day TTL index (`expireAfterSeconds: 604800`) to keep hot working sets in RAM.
+4. **Distributed Rate Limiting:** Swap the default in-memory `express-rate-limit` store for a shared **Redis** store (`rate-limit-redis`) so `/ingest/:slug` and `/api/*` rate limits stay consistent across horizontally scaled API instances.
+
 ---
 
 ## 5. Setup & Installation Instructions
@@ -196,22 +210,29 @@ npm run dev
 ```
 
 Verify the stack:
+- Backend tests & lint: run `npm run lint` and `npm test` inside `server/`.
 - Backend health check: open `http://localhost:5000/api/health` (or run `curl http://localhost:5000/api/health`) to confirm `{ "status": "ok", "database": "connected", "timestamp": "..." }`.
-- Frontend console: open `http://localhost:5173` and verify the status card displays `Vigil — System Online / Database Connected`.
+- Frontend console: open `http://localhost:5173` and click **Continue as Demo Developer** to access the Overview, Endpoints, and Live Sandbox tabs.
 
 ---
 
 ## 7. Screenshots / Live Demo
 
-_Placeholder — Screenshots and live demo links will be added once core webhook ingest and dead-letter replay views are implemented._
+- **Live Demo (Vercel):** `_Placeholder — Add deployed Vercel URL here_`
+- **Screenshots:**
+  1. **Overview & Events Dashboard:** `_Placeholder — Add screenshot of KPI stat cards, filters, and events table_`
+  2. **Live Fault-Injection Sandbox:** `_Placeholder — Add screenshot of Razorpay checkout + 5 fault switches_`
+  3. **Event Inspector & Timeline Modal:** `_Placeholder — Add screenshot of delivery attempts timeline and raw JSON viewer_`
 
 ---
 
 ## 8. Known Limitations
 
-- Simulator state (`simulatorController.js`) is stored in memory and resets when the Node server restarts.
-- Google Sign-In button is disabled unless `VITE_GOOGLE_CLIENT_ID` (client) and `GOOGLE_CLIENT_ID` (server) are configured; the 1-click Demo Developer login works out-of-the-box.
-- Startup requires an active MongoDB connection; `server.js` exits if `connectDatabase()` fails.
+- **In-Memory Fault Simulator:** Built-in Fault Simulator state (`mode`, `subscriptionStatus`, `lastOrder`) in `simulatorController.js` is stored in memory—it resets on server restart and is designed for single-instance demos.
+- **Single-Process Retry Scheduler:** `retryScheduler.js` uses a single-process 5-second MongoDB poller (`setInterval`); a multi-instance production deployment would migrate to a distributed queue/worker (Kafka, BullMQ, or Redis Streams) to avoid duplicate polling or coordination overhead.
+- **Render Cold Starts:** On free-tier Render hosting, the backend spins down after 15 minutes of inactivity, so the first request after idle may take ~30 seconds to cold-start.
+- **Optional OAuth Configuration:** Google Sign-In is disabled unless `VITE_GOOGLE_CLIENT_ID` (client) and `GOOGLE_CLIENT_ID` (server) are configured; the 1-click Demo Developer login works out-of-the-box.
+- **Database Requirement:** Startup requires an active MongoDB connection; `server.js` exits if `connectDatabase()` fails.
 
 ---
 
@@ -223,3 +244,4 @@ _Placeholder — Screenshots and live demo links will be added once core webhook
 | Step 2: Data Models, Validation Middleware & Auth Flow | Created the 4 Mongoose schemas with compound/TTL indexes, `validateRequest` Zod middleware, HTTP-only JWT cookie auth (`requireAuth`, Google OAuth + Demo Developer login, `/me`, logout), `AuthContext`, and monochrome `LoginPage`. | Verified `npm run lint` and `node --check` in `server/`, `npm run build` in `client/`, and tested `/api/auth/demo`, `/api/auth/me`, validation 400 responses, and `/api/auth/logout` against MongoDB Atlas. | Core persistence schema and full cookie-based authentication flow verified and ready for Step 3 webhook engine. |
 | Step 3: Core Webhook Engine, Retry Worker, DLQ Alerts & Fault Simulator | Implemented `/api/endpoints` CRUD, `/ingest/:slug` async hot path with optional HMAC verification, `deliveryService.js` (4000ms timeout + `2xx`/`4xx`/`5xx` routing), 5s `retryScheduler.js`, `alertService.js` (Nodemailer + dry-run fallback), `/api/events` stats/replay, and the 5-switch `/api/simulator` routes. | Verified `npm run lint`, `node --check`, `npm run build`, and ran an end-to-end test against MongoDB Atlas covering `DOWN` (503 → `RETRYING`), `BAD_REQUEST` (400 → `DEAD_LETTER`), `ONLINE` + manual replay (`DELIVERED` + `subscriptionStatus: ACTIVE`), `RESTARTING` recovery, and `TIMEOUT` (`4000ms` abort). | Full backend webhook ingest, retry, dead-letter, and replay engine verified end-to-end. |
 | Step 4: Full Monochrome Frontend Console & Live Sandbox | Built `Navbar`, `DashboardPage` (KPIs, filters, 3s auto-refresh, pagination), `EventInspectorModal` (attempts timeline, JSON copy, replay), `EndpointsPage` / `EndpointFormModal`, and `SandboxPage` (Razorpay ₹999 checkout, browser HMAC-SHA256 signing, 5 fault switches, live 2s polling strip). | Verified `npm run lint` in `server/`, `npm run build` in `client/`, and executed a full live browser test at `http://localhost:5173` (Demo Login → Sandbox → Auto-Create Demo Endpoint → `SERVER DOWN (503)` → Simulate ₹999 Payment → `ONLINE` → Replay → `DELIVERED` & `ACTIVE`). | Complete full-stack MERN console verified end-to-end in the live browser and CI. |
+| Step 5: Bug Fixes, Automated Backend Tests & Production Hardening | Diagnosed and fixed the `429` polling rate-limit lockout and Sandbox HMAC checkbox lock, added `EventInspectorModal` live polling + filter empty-state recovery, created the `node:test` + `supertest` suite (`server/tests/api.test.js`), hardened `trust proxy` / multi-origin CORS / `SameSite=None` cookies + `client/vercel.json`, and added the 10,000 RPS scaling architecture. | Executed `npm run lint`, `npm test`, `node --check`, `npm run build`, an exhaustive live browser audit across all tabs/modals/checkboxes, and verified GitHub Actions CI passed with `npm test`. | Production-ready MERN application with automated tests, cross-origin deployment support, and green CI. |

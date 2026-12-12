@@ -6,7 +6,7 @@ import { sendDeadLetterAlert } from './alertService.js';
 const DELIVERY_TIMEOUT_MS = 4000;
 const MAX_RESPONSE_BODY_LENGTH = 500;
 
-function calculateRetryDelaySeconds(retryPolicy, attemptCount) {
+export function calculateRetryDelaySeconds(retryPolicy, attemptCount) {
   const baseDelaySec = retryPolicy?.baseDelaySec ?? 10;
   const strategy = retryPolicy?.strategy ?? 'EXPONENTIAL';
 
@@ -15,6 +15,55 @@ function calculateRetryDelaySeconds(retryPolicy, attemptCount) {
   }
 
   return baseDelaySec * Math.pow(3, Math.max(0, attemptCount - 1));
+}
+
+/**
+ * Determines the next WebhookEvent state and alert trigger from a delivery attempt outcome.
+ */
+export function classifyDeliveryOutcome({
+  httpStatus,
+  attemptError,
+  attemptCount,
+  retryPolicy,
+  nowMs = Date.now(),
+}) {
+  if (httpStatus !== null && httpStatus >= 200 && httpStatus < 300) {
+    return {
+      status: 'DELIVERED',
+      nextRetryAt: null,
+      lastError: null,
+      shouldAlert: false,
+    };
+  }
+
+  if (httpStatus !== null && httpStatus >= 400 && httpStatus < 500) {
+    return {
+      status: 'DEAD_LETTER',
+      nextRetryAt: null,
+      lastError: `HTTP ${httpStatus}`,
+      shouldAlert: true,
+    };
+  }
+
+  const failureReason = httpStatus !== null ? `HTTP ${httpStatus}` : attemptError;
+  const maxRetries = retryPolicy?.maxRetries ?? 3;
+
+  if (attemptCount <= maxRetries) {
+    const delaySec = calculateRetryDelaySeconds(retryPolicy, attemptCount);
+    return {
+      status: 'RETRYING',
+      nextRetryAt: new Date(nowMs + delaySec * 1000),
+      lastError: failureReason,
+      shouldAlert: false,
+    };
+  }
+
+  return {
+    status: 'DEAD_LETTER',
+    nextRetryAt: null,
+    lastError: failureReason,
+    shouldAlert: true,
+  };
 }
 
 /**
@@ -80,40 +129,21 @@ export async function deliverWebhookEvent(eventId) {
     error: attemptError,
   });
 
-  if (httpStatus !== null && httpStatus >= 200 && httpStatus < 300) {
-    event.status = 'DELIVERED';
-    event.nextRetryAt = null;
-    event.lastError = null;
-    await event.save();
-    return { event, attempt };
-  }
+  const outcome = classifyDeliveryOutcome({
+    httpStatus,
+    attemptError,
+    attemptCount: event.attemptCount,
+    retryPolicy: endpoint.retryPolicy,
+  });
 
-  if (httpStatus !== null && httpStatus >= 400 && httpStatus < 500) {
-    event.status = 'DEAD_LETTER';
-    event.nextRetryAt = null;
-    event.lastError = `HTTP ${httpStatus}`;
-    await event.save();
-    await sendDeadLetterAlert({ endpoint, event, reason: event.lastError });
-    return { event, attempt };
-  }
-
-  const failureReason = httpStatus !== null ? `HTTP ${httpStatus}` : attemptError;
-  const maxRetries = endpoint.retryPolicy?.maxRetries ?? 3;
-
-  if (event.attemptCount <= maxRetries) {
-    const delaySec = calculateRetryDelaySeconds(endpoint.retryPolicy, event.attemptCount);
-    event.status = 'RETRYING';
-    event.nextRetryAt = new Date(Date.now() + delaySec * 1000);
-    event.lastError = failureReason;
-    await event.save();
-    return { event, attempt };
-  }
-
-  event.status = 'DEAD_LETTER';
-  event.nextRetryAt = null;
-  event.lastError = failureReason;
+  event.status = outcome.status;
+  event.nextRetryAt = outcome.nextRetryAt;
+  event.lastError = outcome.lastError;
   await event.save();
-  await sendDeadLetterAlert({ endpoint, event, reason: failureReason });
+
+  if (outcome.shouldAlert) {
+    await sendDeadLetterAlert({ endpoint, event, reason: outcome.lastError });
+  }
 
   return { event, attempt };
 }

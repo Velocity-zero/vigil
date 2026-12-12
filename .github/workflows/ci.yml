@@ -37,6 +37,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Run backend tests
+        run: npm test
+
       - name: Run Node syntax check
         run: find src -type f -name "*.js" -exec node --check {} +
 
