@@ -218,11 +218,17 @@ Verify the stack:
 
 ## 7. Screenshots / Live Demo
 
-- **Live Demo (Vercel):** `_Placeholder — Add deployed Vercel URL here_`
-- **Screenshots:**
-  1. **Overview & Events Dashboard:** `_Placeholder — Add screenshot of KPI stat cards, filters, and events table_`
-  2. **Live Fault-Injection Sandbox:** `_Placeholder — Add screenshot of Razorpay checkout + 5 fault switches_`
-  3. **Event Inspector & Timeline Modal:** `_Placeholder — Add screenshot of delivery attempts timeline and raw JSON viewer_`
+- **Live Frontend (Vercel):** https://vigil-two-pink.vercel.app *(Use **Continue as Demo Developer** for instant 1-click access; allow ~30s on first request if Render free tier is waking from idle.)*
+- **Live Backend API Health (Render):** https://vigil-api-gtfd.onrender.com/api/health
+
+### Overview & Events Dashboard
+![Vigil Overview and Events Dashboard](docs/screenshots/overview-dashboard.png)
+
+### Live Fault-Injection Sandbox
+![Vigil Live Fault-Injection Sandbox](docs/screenshots/live-sandbox.png)
+
+### Event Inspector & Delivery Timeline Modal
+![Vigil Event Inspector Modal](docs/screenshots/event-inspector.png)
 
 ---
 
@@ -244,4 +250,4 @@ Verify the stack:
 | Step 2: Data Models, Validation Middleware & Auth Flow | Created the 4 Mongoose schemas with compound/TTL indexes, `validateRequest` Zod middleware, HTTP-only JWT cookie auth (`requireAuth`, Google OAuth + Demo Developer login, `/me`, logout), `AuthContext`, and monochrome `LoginPage`. | Verified `npm run lint` and `node --check` in `server/`, `npm run build` in `client/`, and tested `/api/auth/demo`, `/api/auth/me`, validation 400 responses, and `/api/auth/logout` against MongoDB Atlas. | Core persistence schema and full cookie-based authentication flow verified and ready for Step 3 webhook engine. |
 | Step 3: Core Webhook Engine, Retry Worker, DLQ Alerts & Fault Simulator | Implemented `/api/endpoints` CRUD, `/ingest/:slug` async hot path with optional HMAC verification, `deliveryService.js` (4000ms timeout + `2xx`/`4xx`/`5xx` routing), 5s `retryScheduler.js`, `alertService.js` (Nodemailer + dry-run fallback), `/api/events` stats/replay, and the 5-switch `/api/simulator` routes. | Verified `npm run lint`, `node --check`, `npm run build`, and ran an end-to-end test against MongoDB Atlas covering `DOWN` (503 → `RETRYING`), `BAD_REQUEST` (400 → `DEAD_LETTER`), `ONLINE` + manual replay (`DELIVERED` + `subscriptionStatus: ACTIVE`), `RESTARTING` recovery, and `TIMEOUT` (`4000ms` abort). | Full backend webhook ingest, retry, dead-letter, and replay engine verified end-to-end. |
 | Step 4: Full Monochrome Frontend Console & Live Sandbox | Built `Navbar`, `DashboardPage` (KPIs, filters, 3s auto-refresh, pagination), `EventInspectorModal` (attempts timeline, JSON copy, replay), `EndpointsPage` / `EndpointFormModal`, and `SandboxPage` (Razorpay ₹999 checkout, browser HMAC-SHA256 signing, 5 fault switches, live 2s polling strip). | Verified `npm run lint` in `server/`, `npm run build` in `client/`, and executed a full live browser test at `http://localhost:5173` (Demo Login → Sandbox → Auto-Create Demo Endpoint → `SERVER DOWN (503)` → Simulate ₹999 Payment → `ONLINE` → Replay → `DELIVERED` & `ACTIVE`). | Complete full-stack MERN console verified end-to-end in the live browser and CI. |
-| Step 5: Bug Fixes, Automated Backend Tests & Production Hardening | Diagnosed and fixed the `429` polling rate-limit lockout and Sandbox HMAC checkbox lock, added `EventInspectorModal` live polling + filter empty-state recovery, created the `node:test` + `supertest` suite (`server/tests/api.test.js`), hardened `trust proxy` / multi-origin CORS / `SameSite=None` cookies + `client/vercel.json`, and added the 10,000 RPS scaling architecture. | Executed `npm run lint`, `npm test`, `node --check`, `npm run build`, an exhaustive live browser audit across all tabs/modals/checkboxes, and verified GitHub Actions CI passed with `npm test`. | Production-ready MERN application with automated tests, cross-origin deployment support, and green CI. |
+| Step 5: Bug Fixes, Automated Backend Tests, Deployment & Final Verification | Diagnosed and fixed the `429` polling rate-limit lockout and Sandbox HMAC checkbox lock, added `EventInspectorModal` live polling + filter empty-state recovery, created the `node:test` + `supertest` suite (`server/tests/api.test.js`), hardened `trust proxy` / multi-origin CORS / `SameSite=None` cookies + `client/vercel.json`, added the 10,000 RPS scaling architecture, deployed backend to Render & frontend to Vercel, and captured production screenshots. | Executed `npm run lint`, `npm test`, `node --check`, `npm run build`, verified GitHub Actions CI, rotated MongoDB Atlas credentials + configured Network Access, and verified cross-origin cookies, `SERVER DOWN (503)` → `ONLINE (200)` replay, and `ACTIVE` subscription unlock on `https://vigil-two-pink.vercel.app`. | Live production MERN console deployed on Vercel + Render + MongoDB Atlas with green CI and complete documentation. |

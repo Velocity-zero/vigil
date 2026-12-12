@@ -16,6 +16,10 @@ build/
 client/dist/
 client/build/
 
+# Vercel local state
+.vercel/
+client/.vercel/
+
 # Logs & OS files
 *.log
 npm-debug.log*
