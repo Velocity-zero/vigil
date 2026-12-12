@@ -15,6 +15,9 @@ export const apiClient = axios.create({
  * Computes a lowercase hex HMAC-SHA256 digest in the browser using Web Crypto API.
  */
 export async function computeHmacSha256Hex(secret, rawBody) {
+  if (!window.crypto?.subtle) {
+    throw new Error('Web Crypto API is unavailable in this browser context');
+  }
   const encoder = new TextEncoder();
   const key = await window.crypto.subtle.importKey(
     'raw',

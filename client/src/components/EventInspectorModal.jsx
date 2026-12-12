@@ -31,6 +31,18 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
     loadDetails();
   }, [loadDetails]);
 
+  useEffect(() => {
+    if (eventData?.status !== 'RETRYING' && eventData?.status !== 'PENDING') {
+      return undefined;
+    }
+
+    const intervalId = setInterval(() => {
+      loadDetails();
+    }, 3000);
+
+    return () => clearInterval(intervalId);
+  }, [eventData?.status, loadDetails]);
+
   async function handleReplay() {
     if (!eventId || isReplaying) return;
     setIsReplaying(true);
@@ -71,6 +83,16 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={loadDetails}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 border border-white/25 px-3 py-1.5 text-xs uppercase tracking-wider text-white transition hover:bg-white hover:text-black disabled:opacity-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh
+            </button>
+
             <button
               type="button"
               onClick={handleReplay}

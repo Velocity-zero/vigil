@@ -300,19 +300,31 @@ export function SandboxPage() {
                   >
                     {endpoints.map((ep) => (
                       <option key={ep._id} value={ep._id}>
-                        {ep.name} (/ingest/{ep.slug})
+                        {ep.name} (/ingest/{ep.slug}){ep.isActive ? '' : ' [PAUSED]'}
                       </option>
                     ))}
                   </select>
                 </div>
+
+                {selectedEndpoint && !selectedEndpoint.isActive && (
+                  <div className="border border-white/30 bg-black p-3 font-mono text-xs text-neutral-300">
+                    This endpoint is currently PAUSED and will return 404 on ingest. Activate it in the Endpoints tab or select an active endpoint.
+                  </div>
+                )}
 
                 <div className="space-y-2 border border-white/15 bg-black p-3.5 text-xs">
                   <label className="flex cursor-pointer items-center gap-2.5">
                     <input
                       type="checkbox"
                       checked={signWithHmac && !sendInvalidSignature}
-                      disabled={sendInvalidSignature}
-                      onChange={(e) => setSignWithHmac(e.target.checked)}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSendInvalidSignature(false);
+                          setSignWithHmac(true);
+                        } else {
+                          setSignWithHmac(false);
+                        }
+                      }}
                       className="h-3.5 w-3.5 accent-white"
                     />
                     <ShieldCheck className="h-3.5 w-3.5 text-neutral-300" />
@@ -328,6 +340,17 @@ export function SandboxPage() {
                     />
                     <span>Send Invalid Signature (demo 401 rejection)</span>
                   </label>
+
+                  <p className="border-t border-white/10 pt-2 font-mono text-[11px] text-neutral-400">
+                    Active signature mode:{' '}
+                    <span className="text-neutral-200">
+                      {sendInvalidSignature
+                        ? 'Invalid HMAC (expects 401)'
+                        : signWithHmac
+                          ? 'Valid HMAC-SHA256'
+                          : 'Unsigned payload'}
+                    </span>
+                  </p>
                 </div>
               </div>
             )}

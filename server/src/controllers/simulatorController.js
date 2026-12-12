@@ -87,7 +87,7 @@ export async function handleMockTarget(req, res) {
 
     case 'TIMEOUT': {
       await new Promise((resolve) => setTimeout(resolve, SIMULATED_TIMEOUT_MS));
-      if (!res.headersSent) {
+      if (!res.headersSent && !res.writableEnded && !req.destroyed) {
         return res.status(200).json({
           received: true,
           mode: 'TIMEOUT',

@@ -70,9 +70,18 @@ export function DashboardPage({ onNavigateTab }) {
         fetchEvents(queryParams),
       ]);
 
+      const nextPagination = eventsResponse.pagination || {
+        page: 1,
+        limit: 20,
+        total: 0,
+        totalPages: 1,
+      };
       setStats(statsData);
       setEvents(eventsResponse.events || []);
-      setPagination(eventsResponse.pagination || { page: 1, limit: 20, total: 0, totalPages: 1 });
+      setPagination(nextPagination);
+      if (page > nextPagination.totalPages) {
+        setPage(nextPagination.totalPages);
+      }
     } catch (error) {
       setErrorMessage(error.response?.data?.error || 'Failed to load events');
     } finally {
@@ -229,28 +238,52 @@ export function DashboardPage({ onNavigateTab }) {
           </div>
         ) : events.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="text-sm font-medium text-white">No webhook events found</p>
-            <p className="mt-1 text-xs text-neutral-400">
-              Create an endpoint or trigger a simulated payment in the Live Sandbox to see live ingest and retries.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => onNavigateTab('sandbox')}
-                className="inline-flex items-center gap-2 border border-white bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200"
-              >
-                <FlaskConical className="h-3.5 w-3.5" />
-                Open Live Sandbox
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigateTab('endpoints')}
-                className="inline-flex items-center gap-2 border border-white/25 bg-black px-4 py-2 text-xs font-medium uppercase tracking-wider text-white transition hover:bg-white hover:text-black"
-              >
-                <Webhook className="h-3.5 w-3.5" />
-                Manage Endpoints
-              </button>
-            </div>
+            {statusFilter !== 'ALL' || endpointFilter ? (
+              <>
+                <p className="text-sm font-medium text-white">No events match the active filters</p>
+                <p className="mt-1 text-xs text-neutral-400">
+                  Try switching back to ALL statuses or clearing the endpoint filter.
+                </p>
+                <div className="mt-6 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter('ALL');
+                      setEndpointFilter('');
+                      setPage(1);
+                    }}
+                    className="border border-white bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200"
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-medium text-white">No webhook events found</p>
+                <p className="mt-1 text-xs text-neutral-400">
+                  Create an endpoint or trigger a simulated payment in the Live Sandbox to see live ingest and retries.
+                </p>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('sandbox')}
+                    className="inline-flex items-center gap-2 border border-white bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200"
+                  >
+                    <FlaskConical className="h-3.5 w-3.5" />
+                    Open Live Sandbox
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('endpoints')}
+                    className="inline-flex items-center gap-2 border border-white/25 bg-black px-4 py-2 text-xs font-medium uppercase tracking-wider text-white transition hover:bg-white hover:text-black"
+                  >
+                    <Webhook className="h-3.5 w-3.5" />
+                    Manage Endpoints
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
