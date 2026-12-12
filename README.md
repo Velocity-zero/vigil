@@ -28,9 +28,14 @@ Third-party webhook producers (payments, authentication, source control, and Saa
 - [x] Dead-letter email alerting (`alertService.js`) via Nodemailer with safe `[AlertService - Dry Run]` fallback
 - [x] Events, stats, and manual replay API (`/api/events/stats`, `/api/events`, `/api/events/:id`, `/api/events/:id/replay`)
 - [x] 5-switch Fault Simulator & Mock Merchant Target (`/api/simulator/state`, `/api/simulator/mode`, `/api/simulator/mock-target`)
+- [x] Monochrome operator navigation shell (`Navbar.jsx`) with 3 tabs: Overview & Events, Endpoints, and Live Sandbox
+- [x] `DashboardPage.jsx` with 4 KPI stat cards, status/endpoint filters, 3s auto-refresh toggle, pagination, and inline replay
+- [x] `EventInspectorModal.jsx` with metadata, Replay button, chronological Delivery Attempts timeline, and Raw JSON Payload/Headers copy viewer
+- [x] `EndpointsPage.jsx` & `EndpointFormModal.jsx` with active/paused toggles, 1-click Copy Ingest URL, edit/delete confirmation, and 1-click Built-in Mock Merchant Server preset
+- [x] `SandboxPage.jsx` side-by-side 30-second demo stage (Razorpay ₹999 Checkout + Web Crypto HMAC-SHA256 signing + 5 Fault Switches + live auto-polling event strip)
 
 ### Planned
-- [ ] Operator dashboard UI (endpoints manager, event log, payload inspector, delivery timeline, and 5-switch simulator panel)
+- [ ] Bulk DLQ replay actions and webhook delivery latency charts (optional enhancements)
 
 ---
 
@@ -54,15 +59,22 @@ vigil/
 │       └── ci.yml                 # Runs backend & frontend checks on push/PR to main
 ├── client/                        # React + Vite + Tailwind CSS frontend
 │   ├── src/
-│   │   ├── components/            # Reusable UI components
+│   │   ├── components/
+│   │   │   ├── EndpointFormModal.jsx    # Create/Edit endpoint form with mock target preset
+│   │   │   ├── EventInspectorModal.jsx  # Timeline, replay & JSON payload/headers modal
+│   │   │   ├── Navbar.jsx               # Authenticated header, health badge & 3-tab nav
+│   │   │   └── StatusBadge.jsx          # Monochrome status badges & time formatters
 │   │   ├── pages/
-│   │   │   └── LoginPage.jsx      # Monochrome login screen (Demo + Google OAuth)
+│   │   │   ├── DashboardPage.jsx        # KPI stats, filters, auto-refresh & events table
+│   │   │   ├── EndpointsPage.jsx        # Endpoint CRUD, toggles & ingest URL copy
+│   │   │   ├── LoginPage.jsx            # Monochrome login screen (Demo + Google OAuth)
+│   │   │   └── SandboxPage.jsx          # Interactive Razorpay checkout & 5-switch simulator
 │   │   ├── context/
-│   │   │   └── AuthContext.jsx    # Session verification & auth actions
+│   │   │   └── AuthContext.jsx          # Session verification & auth actions
 │   │   ├── services/
-│   │   │   └── apiClient.js       # Credentialed Axios API client
-│   │   ├── App.jsx                # Auth-gated shell & health status view
-│   │   ├── index.css              # Tailwind CSS entry
+│   │   │   └── apiClient.js             # Credentialed Axios API client & Web Crypto HMAC
+│   │   ├── App.jsx                      # Auth-gated shell & tab router
+│   │   ├── index.css                    # Tailwind CSS entry
 │   │   └── main.jsx
 │   ├── .env.example
 │   ├── index.html
@@ -197,7 +209,6 @@ _Placeholder — Screenshots and live demo links will be added once core webhook
 
 ## 8. Known Limitations
 
-- React dashboard views for managing endpoints, inspecting payloads/attempts, replaying DLQ events, and toggling the fault simulator are not yet built (planned for Step 4).
 - Simulator state (`simulatorController.js`) is stored in memory and resets when the Node server restarts.
 - Google Sign-In button is disabled unless `VITE_GOOGLE_CLIENT_ID` (client) and `GOOGLE_CLIENT_ID` (server) are configured; the 1-click Demo Developer login works out-of-the-box.
 - Startup requires an active MongoDB connection; `server.js` exits if `connectDatabase()` fails.
@@ -211,4 +222,4 @@ _Placeholder — Screenshots and live demo links will be added once core webhook
 | Step 1: Monorepo Boilerplate, DB Connection, CI & Health Check | Generated the `server/` and `client/` directory structure, Express middleware stack, `connectDatabase.js`, `GET /api/health`, monochrome React status shell, GitHub Actions CI workflow, and initial `README.md`. | Reviewed generated environment variables, Express middleware order, `npm run lint` in `server/`, `npm run build` in `client/`, and local `/api/health` response against MongoDB. | Clean, modular boilerplate passing lint and Vite build checks, ready for Step 2 data models. |
 | Step 2: Data Models, Validation Middleware & Auth Flow | Created the 4 Mongoose schemas with compound/TTL indexes, `validateRequest` Zod middleware, HTTP-only JWT cookie auth (`requireAuth`, Google OAuth + Demo Developer login, `/me`, logout), `AuthContext`, and monochrome `LoginPage`. | Verified `npm run lint` and `node --check` in `server/`, `npm run build` in `client/`, and tested `/api/auth/demo`, `/api/auth/me`, validation 400 responses, and `/api/auth/logout` against MongoDB Atlas. | Core persistence schema and full cookie-based authentication flow verified and ready for Step 3 webhook engine. |
 | Step 3: Core Webhook Engine, Retry Worker, DLQ Alerts & Fault Simulator | Implemented `/api/endpoints` CRUD, `/ingest/:slug` async hot path with optional HMAC verification, `deliveryService.js` (4000ms timeout + `2xx`/`4xx`/`5xx` routing), 5s `retryScheduler.js`, `alertService.js` (Nodemailer + dry-run fallback), `/api/events` stats/replay, and the 5-switch `/api/simulator` routes. | Verified `npm run lint`, `node --check`, `npm run build`, and ran an end-to-end test against MongoDB Atlas covering `DOWN` (503 → `RETRYING`), `BAD_REQUEST` (400 → `DEAD_LETTER`), `ONLINE` + manual replay (`DELIVERED` + `subscriptionStatus: ACTIVE`), `RESTARTING` recovery, and `TIMEOUT` (`4000ms` abort). | Full backend webhook ingest, retry, dead-letter, and replay engine verified end-to-end. |
-| Step 4: _Upcoming_ | _Pending_ | _Pending_ | _Pending_ |
+| Step 4: Full Monochrome Frontend Console & Live Sandbox | Built `Navbar`, `DashboardPage` (KPIs, filters, 3s auto-refresh, pagination), `EventInspectorModal` (attempts timeline, JSON copy, replay), `EndpointsPage` / `EndpointFormModal`, and `SandboxPage` (Razorpay ₹999 checkout, browser HMAC-SHA256 signing, 5 fault switches, live 2s polling strip). | Verified `npm run lint` in `server/`, `npm run build` in `client/`, and executed a full live browser test at `http://localhost:5173` (Demo Login → Sandbox → Auto-Create Demo Endpoint → `SERVER DOWN (503)` → Simulate ₹999 Payment → `ONLINE` → Replay → `DELIVERED` & `ACTIVE`). | Complete full-stack MERN console verified end-to-end in the live browser and CI. |
