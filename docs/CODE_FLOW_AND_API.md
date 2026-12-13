@@ -43,11 +43,13 @@
 | `client/src/context/AuthContext.jsx` | Calls `GET /api/auth/me` on load and provides `user`, `loading`, `authError`, `loginWithGoogle`, `loginAsDemo`, and `logout`. |
 | `client/src/services/apiClient.js` | Credentialed Axios instance (`withCredentials: true`), API helpers for all routes, and Web Crypto `computeHmacSha256Hex()`. |
 | `client/src/components/Navbar.jsx` | Top header with Vigil branding, live health badge, operator pill, Logout button, and 3-tab navigation bar. |
+| `client/src/components/ReplayButton.jsx` | Animated replay button with idle, spinning replaying, and confirmed replayed feedback states. |
 | `client/src/components/StatusBadge.jsx` | Monochrome `StatusBadge` component plus `formatShortId`, `formatTimestamp`, and `formatRetryCountdown` helpers. |
+| `client/src/components/VigilLogo.jsx` | Architectural two-stroke geometric monochrome SVG brand mark used in the navbar, login screen, and splash loader. |
 | `client/src/components/EventInspectorModal.jsx` | Event metadata modal with `Replay Event`, live-polling attempt timeline, and copyable Payload/Headers JSON viewer. |
 | `client/src/components/EndpointFormModal.jsx` | Create/Edit endpoint modal with retry policy inputs and 1-click `Use Built-in Mock Merchant Server` preset. |
-| `client/src/pages/LoginPage.jsx` | Monochrome login screen with 1-click `Continue as Demo Developer` and Google Sign-In (`@react-oauth/google`). |
-| `client/src/pages/DashboardPage.jsx` | Overview & Events tab with 4 KPI cards, status/endpoint filters, 3s auto-refresh toggle, pagination, and inline replay. |
+| `client/src/pages/LoginPage.jsx` | Monochrome glassmorphic login screen with 1-click `Continue as Demo Developer` and seamless pill Google Sign-In (`@react-oauth/google`). |
+| `client/src/pages/DashboardPage.jsx` | Overview & Events tab with 4 KPI cards, status/endpoint filters, silent 3s background auto-refresh, manual Refresh button, pagination, and inline replay. |
 | `client/src/pages/EndpointsPage.jsx` | Endpoints manager listing target URLs, Active/Paused toggles, Ingest URL copy button, and Edit/Delete confirmation. |
 | `client/src/pages/SandboxPage.jsx` | 30-second interactive demo stage pairing Razorpay ₹999 Checkout (HMAC modes) with the 5-switch fault simulator and 2s event strip. |
 

@@ -34,7 +34,7 @@ Third-party webhook producers (payments, authentication, source control, and Saa
 - [x] Events, stats, and manual replay API (`/api/events/stats`, `/api/events`, `/api/events/:id`, `/api/events/:id/replay`)
 - [x] 5-switch Fault Simulator & Mock Merchant Target (`/api/simulator/state`, `/api/simulator/mode`, `/api/simulator/mock-target`)
 - [x] Monochrome operator navigation shell (`Navbar.jsx`) with 3 tabs: Overview & Events, Endpoints, and Live Sandbox
-- [x] `DashboardPage.jsx` with 4 KPI stat cards, status/endpoint filters, 3s auto-refresh toggle, pagination, and inline replay
+- [x] `DashboardPage.jsx` with 4 KPI stat cards, status/endpoint filters, silent 3s background auto-refresh, manual Refresh button, pagination, and inline replay
 - [x] `EventInspectorModal.jsx` with metadata, Replay button, chronological Delivery Attempts timeline, and Raw JSON Payload/Headers copy viewer
 - [x] `EndpointsPage.jsx` & `EndpointFormModal.jsx` with active/paused toggles, 1-click Copy Ingest URL, edit/delete confirmation, and 1-click Built-in Mock Merchant Server preset
 - [x] `SandboxPage.jsx` side-by-side 30-second demo stage (Razorpay ₹999 Checkout + Web Crypto HMAC-SHA256 signing + 5 Fault Switches + live auto-polling event strip)
@@ -70,9 +70,11 @@ vigil/
 │   │   │   ├── EndpointFormModal.jsx    # Create/Edit endpoint form with mock target preset
 │   │   │   ├── EventInspectorModal.jsx  # Timeline, replay & JSON payload/headers modal
 │   │   │   ├── Navbar.jsx               # Authenticated header, health badge & 3-tab nav
-│   │   │   └── StatusBadge.jsx          # Monochrome status badges & time formatters
+│   │   │   ├── ReplayButton.jsx         # Animated inline & modal replay action button
+│   │   │   ├── StatusBadge.jsx          # Monochrome status badges & time formatters
+│   │   │   └── VigilLogo.jsx            # Geometric monochrome SVG brand mark
 │   │   ├── pages/
-│   │   │   ├── DashboardPage.jsx        # KPI stats, filters, auto-refresh & events table
+│   │   │   ├── DashboardPage.jsx        # KPI stats, filters, silent 3s auto-refresh & events table
 │   │   │   ├── EndpointsPage.jsx        # Endpoint CRUD, toggles & ingest URL copy
 │   │   │   ├── LoginPage.jsx            # Monochrome login screen (Demo + Google OAuth)
 │   │   │   └── SandboxPage.jsx          # Interactive Razorpay checkout & 5-switch simulator
