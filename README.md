@@ -5,7 +5,7 @@
 **Vigil** is a MERN-stack Webhook Ingest & Dead-Letter Replay Console for receiving incoming webhook payloads, tracking delivery attempts, capturing failed events in a dead-letter queue, and replaying events safely.
 
 ### Documentation
-- [System Architecture & Diagrams](docs/ARCHITECTURE.md) — System overview, Mermaid architecture/sequence/state diagrams, and 10,000 RPS scaling plan
+- [System Architecture & Diagrams](docs/ARCHITECTURE.md) — System overview, hand-drawn architecture/sequence/state diagrams, and 10,000 RPS scaling plan
 - [Code Flow, File Map & API Reference](docs/CODE_FLOW_AND_API.md) — File-by-file responsibility map, end-to-end request traces, full API reference, and MongoDB indexes
 - [Operations, Testing & Deployment](docs/OPERATIONS_AND_TESTING.md) — Local/CI verification commands, Atlas inspection guide, Render/Vercel env matrix, and CI pipeline details
 

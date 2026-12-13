@@ -16,113 +16,19 @@
 
 ## 2. System Architecture Diagram
 
-```mermaid
-flowchart LR
-  Producer["Webhook Producer (Razorpay / Sandbox Checkout)"]
-  Client["React + Vite Console (Vercel)"]
-  API["Express API Server (Render: server/src/app.js)"]
-  Worker["Retry Scheduler (5s Poll: retryScheduler.js)"]
-  Delivery["Delivery Engine (4s Timeout: deliveryService.js)"]
-  MockTarget["Mock Merchant Target (/api/simulator/mock-target)"]
-  ExternalTarget["External Merchant Webhook Server"]
-  Alerts["DLQ Alert Service (Nodemailer / Dry Run)"]
-
-  subgraph MongoDB["MongoDB Atlas (vigil database)"]
-    Users["users"]
-    Endpoints["endpoints"]
-    Events["webhookevents (7-day TTL)"]
-    Attempts["deliveryattempts"]
-  end
-
-  Producer -- "POST /ingest/:slug (202 Accepted)" --> API
-  Client <-- "HTTPS + HTTP-Only JWT Cookie (CORS)" --> API
-  API --> Endpoints
-  API --> Events
-  API --> Users
-  API -- "Async dispatch" --> Delivery
-  Worker -- "Query status=RETRYING & nextRetryAt<=now" --> Events
-  Worker --> Delivery
-  Delivery --> Attempts
-  Delivery --> Events
-  Delivery -- "POST payload (4000ms AbortController)" --> MockTarget
-  Delivery -- "POST payload (4000ms AbortController)" --> ExternalTarget
-  Delivery -- "On DEAD_LETTER" --> Alerts
-```
+![Vigil — System Architecture](screenshots/architecture-system.png)
 
 ---
 
 ## 3. Webhook Lifecycle Sequence Diagram
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant P as Webhook Producer
-  participant I as Ingest Controller (/ingest/:slug)
-  participant DB as MongoDB Atlas
-  participant D as deliveryService (4000ms timeout)
-  participant T as Target URL (or Mock Target)
-  participant R as retryScheduler (5s poll)
-  participant A as alertService (Nodemailer)
-  participant UI as Vigil Console (Operator)
-
-  P->>I: POST /ingest/:slug + JSON + optional x-webhook-signature
-  I->>DB: Endpoint.findOne({ slug, isActive: true })
-  I->>I: verifyHmacSignature(req.rawBody, endpoint.secret)
-  I->>DB: WebhookEvent.create({ status: "PENDING" })
-  I-->>P: 202 Accepted { accepted: true, eventId, status: "PENDING" }
-
-  I-)D: deliverWebhookEvent(eventId) [async background]
-  D->>T: POST payload (x-vigil-event-id, x-vigil-attempt)
-
-  alt 503 Service Unavailable (or Timeout > 4000ms)
-    T-->>D: 503 Service Unavailable
-    D->>DB: DeliveryAttempt.create({ attemptNumber: 1, httpStatus: 503 })
-    D->>DB: WebhookEvent -> status: "RETRYING", nextRetryAt: now + delay
-    loop Every 5 seconds
-      R->>DB: Find RETRYING events with nextRetryAt <= now
-      R->>D: deliverWebhookEvent(eventId)
-    end
-  else 400 Bad Request (Non-retryable client/schema bug)
-    T-->>D: 400 Bad Request
-    D->>DB: DeliveryAttempt.create({ httpStatus: 400 })
-    D->>DB: WebhookEvent -> status: "DEAD_LETTER", nextRetryAt: null
-    D->>A: sendDeadLetterAlert({ endpoint, event, reason })
-  else 200 OK
-    T-->>D: 200 OK
-    D->>DB: DeliveryAttempt.create({ httpStatus: 200 })
-    D->>DB: WebhookEvent -> status: "DELIVERED"
-  end
-
-  UI->>I: POST /api/events/:id/replay (authenticated cookie)
-  I->>D: deliverWebhookEvent(eventId)
-  D->>T: POST payload (Target now healthy)
-  T-->>D: 200 OK
-  D->>DB: WebhookEvent -> status: "DELIVERED"
-  I-->>UI: 200 OK { event, attempt }
-```
+![Vigil — Webhook Delivery & Replay Sequence](screenshots/architecture-sequence.png)
 
 ---
 
 ## 4. WebhookEvent State Machine
 
-```mermaid
-stateDiagram-v2
-  [*] --> PENDING : POST /ingest/:slug (202 Accepted)
-
-  PENDING --> DELIVERED : 2xx HTTP response
-  PENDING --> RETRYING : 5xx / network / 4000ms timeout (attemptCount <= maxRetries)
-  PENDING --> DEAD_LETTER : 4xx response (or maxRetries = 0)
-
-  RETRYING --> DELIVERED : Retry receives 2xx
-  RETRYING --> RETRYING : Retry receives 5xx / timeout (attemptCount <= maxRetries)
-  RETRYING --> DEAD_LETTER : Retry receives 4xx OR attemptCount > maxRetries
-
-  DEAD_LETTER --> DELIVERED : Manual Replay receives 2xx
-  DEAD_LETTER --> RETRYING : Manual Replay receives 5xx & attemptCount <= maxRetries
-  DEAD_LETTER --> DEAD_LETTER : Manual Replay fails permanently (4xx or retries exhausted)
-
-  DELIVERED --> [*]
-```
+![Vigil — WebhookEvent State Machine](screenshots/architecture-state-machine.png)
 
 ---
 
