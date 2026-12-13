@@ -33,6 +33,14 @@ export function EndpointFormModal({ initialEndpoint, defaultAlertEmail, onClose,
     setAlertEmail(initialEndpoint?.alertEmail || defaultAlertEmail || '');
   }, [initialEndpoint, defaultAlertEmail]);
 
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   async function handleSubmit(event) {
     event.preventDefault();
     setIsSaving(true);
@@ -62,7 +70,12 @@ export function EndpointFormModal({ initialEndpoint, defaultAlertEmail, onClose,
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+    >
       <div className="vigil-glass-elevated w-full max-w-lg overflow-hidden rounded-2xl text-white">
         <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4">
           <h2 className="text-base font-semibold tracking-tight text-white">

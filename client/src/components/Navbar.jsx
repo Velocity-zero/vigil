@@ -35,10 +35,10 @@ export function Navbar({ activeTab, onTabChange, user, onLogout, health, isLoadi
           <button
             type="button"
             onClick={() => onTabChange('overview')}
-            className="flex items-center gap-2.5 text-left focus:outline-none"
+            className="flex items-center gap-2.5 rounded-lg py-0.5 text-left transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25"
           >
-            <VigilLogo className="h-7 w-7 shrink-0" />
-            <span className="text-[15px] font-semibold tracking-tight text-white">Vigil</span>
+            <VigilLogo className="h-6 w-6 shrink-0 text-white" />
+            <span className="text-[15px] font-semibold tracking-[-0.02em] text-white">Vigil</span>
           </button>
 
           {/* Center: Apple-style segmented pill switcher */}

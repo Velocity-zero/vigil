@@ -425,7 +425,7 @@ export function SandboxPage() {
                     onClick={() => handleSwitchMode(modeKey)}
                     className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition ${
                       isSelected
-                        ? 'border-white bg-white text-black shadow-[0_4px_24px_rgba(255,255,255,0.1)]'
+                        ? 'border-white/90 bg-white text-black shadow-[0_8px_24px_-8px_rgba(255,255,255,0.28)]'
                         : 'border-white/[0.07] bg-white/[0.02] text-white hover:border-white/20 hover:bg-white/[0.05]'
                     }`}
                   >

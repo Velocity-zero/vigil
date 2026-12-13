@@ -39,9 +39,9 @@ export function DashboardPage({ onNavigateTab }) {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [endpointFilter, setEndpointFilter] = useState('');
   const [page, setPage] = useState(1);
-  const [autoRefresh, setAutoRefresh] = useState(true);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [inspectedEventId, setInspectedEventId] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -94,12 +94,24 @@ export function DashboardPage({ onNavigateTab }) {
   }, [loadDashboardData]);
 
   useEffect(() => {
-    if (!autoRefresh) return undefined;
     const intervalId = setInterval(() => {
       loadDashboardData();
     }, 3000);
     return () => clearInterval(intervalId);
-  }, [autoRefresh, loadDashboardData]);
+  }, [loadDashboardData]);
+
+  async function handleManualRefresh() {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      await Promise.all([
+        loadDashboardData(),
+        new Promise((resolve) => setTimeout(resolve, 350)),
+      ]);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }
 
   async function handleReplayClick(eventId) {
     setErrorMessage('');
@@ -209,7 +221,7 @@ export function DashboardPage({ onNavigateTab }) {
               value={endpointFilter}
               onChange={(e) => handleEndpointChange(e.target.value)}
               aria-label="Filter by endpoint"
-              className="rounded-full border border-white/[0.08] bg-[#0c0c0e] px-3.5 py-1.5 text-xs text-zinc-200 focus:border-white/25 focus:outline-none"
+              className="rounded-full border border-white/[0.08] bg-[#0c0c0e] px-3.5 py-1.5 text-xs leading-tight text-zinc-200 transition hover:border-white/20 focus:border-white/25 focus:outline-none"
             >
               <option value="">All Endpoints</option>
               {endpoints.map((ep) => (
@@ -220,40 +232,15 @@ export function DashboardPage({ onNavigateTab }) {
             </select>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Apple-style toggle switch for Auto-Refresh */}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={autoRefresh}
-              onClick={() => setAutoRefresh((prev) => !prev)}
-              className="inline-flex items-center gap-2.5 text-xs text-zinc-300 transition hover:text-white"
-            >
-              <span className="font-medium">Auto-Refresh (3s)</span>
-              <span
-                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition ${
-                  autoRefresh
-                    ? 'border-white/20 bg-white'
-                    : 'border-white/[0.12] bg-white/[0.08]'
-                }`}
-              >
-                <span
-                  className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
-                    autoRefresh ? 'translate-x-4 bg-black' : 'translate-x-0.5 bg-zinc-400'
-                  }`}
-                />
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={loadDashboardData}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            disabled={isRefreshing}
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-white' : ''}`} />
+            Refresh
+          </button>
         </div>
 
         {errorMessage && (

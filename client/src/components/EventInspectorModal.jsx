@@ -18,6 +18,7 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
   const [eventData, setEventData] = useState(null);
   const [attempts, setAttempts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [activeJsonTab, setActiveJsonTab] = useState('payload');
   const [copiedJson, setCopiedJson] = useState(false);
@@ -53,6 +54,27 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
     return () => clearInterval(intervalId);
   }, [eventData?.status, loadDetails]);
 
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  async function handleManualRefresh() {
+    if (isRefreshing || isLoading) return;
+    setIsRefreshing(true);
+    try {
+      await Promise.all([
+        loadDetails(),
+        new Promise((resolve) => setTimeout(resolve, 350)),
+      ]);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }
+
   async function handleReplay() {
     if (!eventId) return;
     setErrorMessage('');
@@ -82,7 +104,12 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
   if (!eventId) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+    >
       <div className="vigil-glass-elevated flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl text-white">
         {/* Modal Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-6 py-4">
@@ -94,11 +121,11 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={loadDetails}
-              disabled={isLoading}
+              onClick={handleManualRefresh}
+              disabled={isLoading || isRefreshing}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white disabled:opacity-50"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-white' : ''}`} />
               Refresh
             </button>
 
