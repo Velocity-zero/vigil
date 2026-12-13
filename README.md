@@ -184,7 +184,7 @@ Vigil's current implementation is intentionally optimized for clarity and single
 ## 5. Setup & Installation Instructions
 
 ### Prerequisites
-- Node.js 20+ and npm
+- Node.js 20+ (recommended 20.x)
 - A running MongoDB instance (local MongoDB Community Server or MongoDB Atlas URI)
 
 ### 1. Backend Setup (`server/`)
@@ -193,7 +193,7 @@ cd server
 npm install
 cp .env.example .env
 ```
-Update `server/.env` with your local or Atlas `MONGO_URI` and desired `PORT` (default `5000`).
+Update server/.env with MONGO_URI and optionally PORT (default 5000).
 
 ### 2. Frontend Setup (`client/`)
 ```bash
@@ -252,12 +252,13 @@ Verify the stack:
 
 ---
 
-## 9. AI Development Experience (Code0)
+## AI Development Experience (Code0)
 
-| Task | How Code0 Helped | What I Independently Verified | Final Outcome |
-| :--- | :--- | :--- | :--- |
-| Step 1: Monorepo Boilerplate, DB Connection, CI & Health Check | Generated the `server/` and `client/` directory structure, Express middleware stack, `connectDatabase.js`, `GET /api/health`, monochrome React status shell, GitHub Actions CI workflow, and initial `README.md`. | Reviewed generated environment variables, Express middleware order, `npm run lint` in `server/`, `npm run build` in `client/`, and local `/api/health` response against MongoDB. | Clean, modular boilerplate passing lint and Vite build checks, ready for Step 2 data models. |
-| Step 2: Data Models, Validation Middleware & Auth Flow | Created the 4 Mongoose schemas with compound/TTL indexes, `validateRequest` Zod middleware, HTTP-only JWT cookie auth (`requireAuth`, Google OAuth + Demo Developer login, `/me`, logout), `AuthContext`, and monochrome `LoginPage`. | Verified `npm run lint` and `node --check` in `server/`, `npm run build` in `client/`, and tested `/api/auth/demo`, `/api/auth/me`, validation 400 responses, and `/api/auth/logout` against MongoDB Atlas. | Core persistence schema and full cookie-based authentication flow verified and ready for Step 3 webhook engine. |
-| Step 3: Core Webhook Engine, Retry Worker, DLQ Alerts & Fault Simulator | Implemented `/api/endpoints` CRUD, `/ingest/:slug` async hot path with optional HMAC verification, `deliveryService.js` (4000ms timeout + `2xx`/`4xx`/`5xx` routing), 5s `retryScheduler.js`, `alertService.js` (Nodemailer + dry-run fallback), `/api/events` stats/replay, and the 5-switch `/api/simulator` routes. | Verified `npm run lint`, `node --check`, `npm run build`, and ran an end-to-end test against MongoDB Atlas covering `DOWN` (503 → `RETRYING`), `BAD_REQUEST` (400 → `DEAD_LETTER`), `ONLINE` + manual replay (`DELIVERED` + `subscriptionStatus: ACTIVE`), `RESTARTING` recovery, and `TIMEOUT` (`4000ms` abort). | Full backend webhook ingest, retry, dead-letter, and replay engine verified end-to-end. |
-| Step 4: Full Monochrome Frontend Console & Live Sandbox | Built `Navbar`, `DashboardPage` (KPIs, filters, 3s auto-refresh, pagination), `EventInspectorModal` (attempts timeline, JSON copy, replay), `EndpointsPage` / `EndpointFormModal`, and `SandboxPage` (Razorpay ₹999 checkout, browser HMAC-SHA256 signing, 5 fault switches, live 2s polling strip). | Verified `npm run lint` in `server/`, `npm run build` in `client/`, and executed a full live browser test at `http://localhost:5173` (Demo Login → Sandbox → Auto-Create Demo Endpoint → `SERVER DOWN (503)` → Simulate ₹999 Payment → `ONLINE` → Replay → `DELIVERED` & `ACTIVE`). | Complete full-stack MERN console verified end-to-end in the live browser and CI. |
-| Step 5: Bug Fixes, Automated Backend Tests, Deployment & Final Verification | Diagnosed and fixed the `429` polling rate-limit lockout and Sandbox HMAC checkbox lock, added `EventInspectorModal` live polling + filter empty-state recovery, created the `node:test` + `supertest` suite (`server/tests/api.test.js`), hardened `trust proxy` / multi-origin CORS / `SameSite=None` cookies + `client/vercel.json`, added the 10,000 RPS scaling architecture, deployed backend to Render & frontend to Vercel, and captured production screenshots. | Executed `npm run lint`, `npm test`, `node --check`, `npm run build`, verified GitHub Actions CI, rotated MongoDB Atlas credentials + configured Network Access, and verified cross-origin cookies, `SERVER DOWN (503)` → `ONLINE (200)` replay, and `ACTIVE` subscription unlock on `https://vigil-two-pink.vercel.app`. | Live production MERN console deployed on Vercel + Render + MongoDB Atlas with green CI and complete documentation. |
+I used the **Code0 VS Code Extension** (`frigga.code0`) for targeted code reviews, concurrency analysis, test-coverage brainstorming, and documentation audits—independently verifying every suggestion before deciding whether to apply or document it.
+
+| # | Development Activity | How Code0 Helped | What I Independently Verified | Final Outcome |
+|---|---|---|---|---|
+| 1 | **Security & Retry Edge-Case Audit** (`ingestController.js`, `deliveryService.js`) | Audited `verifyHmacSignature`, `deliverWebhookEvent`, and `calculateRetryDelaySeconds`; flagged uppercase hex signature normalization, `408`/`429` transient `4xx` handling, and uncapped exponential backoff delays. | Verified that `crypto.timingSafeEqual` length checks and missing-header bypasses behave as intended, and confirmed `4xx` immediate DLQ routing matches our current test suite. | Kept core delivery logic stable to avoid regressions; documented `408`/`429` and backoff-cap considerations as known future hardening items. |
+| 2 | **Multi-Instance Concurrency Review** (`retryScheduler.js`, `server.js`) | Analyzed how the 5-second retry poller avoids overlapping ticks via `isProcessing`, explained the duplicate-delivery race condition across multiple replicas, and recommended MongoDB atomic leases (`findAndModify` with TTL). | Cross-checked the `finally` guard in `processDueRetries` and aligned the multi-instance race condition analysis with our architecture docs. | Confirmed single-instance safety for the current monolith and documented the atomic lease / distributed queue path in `README.md` and `docs/ARCHITECTURE.md`. |
+| 3 | **Test Coverage & Boundary Audit** (`server/tests/api.test.js`) | Mapped all 8 existing `node:test` + `supertest` cases and generated edge-case test snippets for empty/uppercase HMAC headers, `baseDelaySec` bounds, and the exact `attemptCount === maxRetries` boundary. | Ran `npm test` (8/8 passing) and verified the `attemptCount <= maxRetries` boundary condition directly in `classifyDeliveryOutcome`. | Validated current test coverage and logged the additional boundary cases for the next test iteration without breaking CI. |
+| 4 | **README & First-Time Setup Audit** (`README.md`) | Reviewed the repository from a first-time developer's perspective and verified that `server/` and `client/` setup steps, `.env` files, and health-check instructions matched the actual codebase. | Checked `server/.env.example` and Node runtime requirements (`node:test`, built-in `fetch`) against the README instructions. | Added explicit **Node.js 20+** prerequisite and clarified `MONGO_URI` / optional `PORT (default 5000)` in the setup guide. |
