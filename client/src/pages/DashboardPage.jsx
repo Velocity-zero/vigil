@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -130,63 +127,92 @@ export function DashboardPage({ onNavigateTab }) {
 
   return (
     <div className="space-y-6">
+      {/* 4 Frosted Glass KPI Stat Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="border border-white/20 bg-neutral-950 p-5">
-          <div className="flex items-center justify-between text-xs uppercase tracking-wider text-neutral-400">
-            <span>Total Events</span>
-            <Activity className="h-4 w-4 text-white" />
-          </div>
-          <p className="mt-3 font-mono text-3xl font-semibold">{stats.total}</p>
+        <div className="vigil-glass rounded-2xl p-6">
+          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-400">
+            Total Events
+          </p>
+          <p className="mt-3 font-mono text-3xl font-semibold tracking-tight text-white tabular-nums">
+            {stats.total}
+          </p>
         </div>
 
-        <div className="border border-white/20 bg-neutral-950 p-5">
-          <div className="flex items-center justify-between text-xs uppercase tracking-wider text-neutral-400">
-            <span>Delivery Rate (%)</span>
-            <CheckCircle2 className="h-4 w-4 text-white" />
+        <div className="vigil-glass rounded-2xl p-6">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-400">
+              Delivery Rate (%)
+            </p>
+            <span className="h-2 w-2 rounded-full bg-emerald-400/80" />
           </div>
-          <p className="mt-3 font-mono text-3xl font-semibold">{stats.deliveryRate}%</p>
+          <p className="mt-3 font-mono text-3xl font-semibold tracking-tight text-white tabular-nums">
+            {stats.deliveryRate}%
+          </p>
         </div>
 
-        <div className="border border-white/20 bg-neutral-950 p-5">
-          <div className="flex items-center justify-between text-xs uppercase tracking-wider text-neutral-400">
-            <span>Retrying Now</span>
-            <RefreshCw className="h-4 w-4 text-white" />
+        <div className="vigil-glass rounded-2xl p-6">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-400">
+              Retrying Now
+            </p>
+            <span
+              className={`h-2 w-2 rounded-full ${
+                stats.retrying > 0 ? 'bg-amber-400 animate-pulse' : 'bg-zinc-600'
+              }`}
+            />
           </div>
-          <p className="mt-3 font-mono text-3xl font-semibold">{stats.retrying}</p>
+          <p className="mt-3 font-mono text-3xl font-semibold tracking-tight text-white tabular-nums">
+            {stats.retrying}
+          </p>
         </div>
 
-        <div className="border border-white/20 bg-neutral-950 p-5">
-          <div className="flex items-center justify-between text-xs uppercase tracking-wider text-neutral-400">
-            <span>Dead-Letter Queue (DLQ)</span>
-            <AlertTriangle className="h-4 w-4 text-white" />
+        <div className="vigil-glass rounded-2xl p-6">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-400">
+              Dead-Letter Queue (DLQ)
+            </p>
+            <span
+              className={`h-2 w-2 rounded-full ${
+                stats.deadLetter > 0 ? 'bg-rose-400' : 'bg-zinc-600'
+              }`}
+            />
           </div>
-          <p className="mt-3 font-mono text-3xl font-semibold">{stats.deadLetter}</p>
+          <p className="mt-3 font-mono text-3xl font-semibold tracking-tight text-white tabular-nums">
+            {stats.deadLetter}
+          </p>
         </div>
       </section>
 
-      <section className="border border-white/20 bg-neutral-950">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 p-4">
+      {/* Main Events Glass Table Container */}
+      <section className="vigil-glass overflow-hidden rounded-2xl">
+        {/* Filter & Controls Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4">
           <div className="flex flex-wrap items-center gap-2">
-            {STATUS_FILTERS.map((statusOption) => (
-              <button
-                key={statusOption}
-                type="button"
-                onClick={() => handleStatusChange(statusOption)}
-                className={`border px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider transition ${
-                  statusFilter === statusOption
-                    ? 'border-white bg-white text-black font-semibold'
-                    : 'border-white/20 bg-black text-neutral-300 hover:border-white/50'
-                }`}
-              >
-                {statusOption}
-              </button>
-            ))}
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] p-1">
+              {STATUS_FILTERS.map((statusOption) => {
+                const isSelected = statusFilter === statusOption;
+                return (
+                  <button
+                    key={statusOption}
+                    type="button"
+                    onClick={() => handleStatusChange(statusOption)}
+                    className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-medium transition ${
+                      isSelected
+                        ? 'bg-white text-black'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    {statusOption}
+                  </button>
+                );
+              })}
+            </div>
 
             <select
               value={endpointFilter}
               onChange={(e) => handleEndpointChange(e.target.value)}
               aria-label="Filter by endpoint"
-              className="border border-white/25 bg-black px-3 py-1 text-xs text-white focus:border-white focus:outline-none"
+              className="rounded-full border border-white/[0.08] bg-[#0c0c0e] px-3.5 py-1.5 text-xs text-zinc-200 focus:border-white/25 focus:outline-none"
             >
               <option value="">All Endpoints</option>
               {endpoints.map((ep) => (
@@ -197,28 +223,35 @@ export function DashboardPage({ onNavigateTab }) {
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            {/* Apple-style toggle switch for Auto-Refresh */}
             <button
               type="button"
+              role="switch"
+              aria-checked={autoRefresh}
               onClick={() => setAutoRefresh((prev) => !prev)}
-              className={`inline-flex items-center gap-2 border px-3 py-1.5 text-xs font-medium uppercase tracking-wider transition ${
-                autoRefresh
-                  ? 'border-white bg-white text-black'
-                  : 'border-white/25 bg-black text-neutral-300 hover:border-white'
-              }`}
+              className="inline-flex items-center gap-2.5 text-xs text-zinc-300 transition hover:text-white"
             >
+              <span className="font-medium">Auto-Refresh (3s)</span>
               <span
-                className={`h-2 w-2 rounded-full ${
-                  autoRefresh ? 'bg-black animate-pulse' : 'bg-neutral-500'
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition ${
+                  autoRefresh
+                    ? 'border-white/20 bg-white'
+                    : 'border-white/[0.12] bg-white/[0.08]'
                 }`}
-              />
-              Auto-Refresh (3s): {autoRefresh ? 'ON' : 'OFF'}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
+                    autoRefresh ? 'translate-x-4 bg-black' : 'translate-x-0.5 bg-zinc-400'
+                  }`}
+                />
+              </span>
             </button>
 
             <button
               type="button"
               onClick={loadDashboardData}
-              className="inline-flex items-center gap-1.5 border border-white/25 bg-black px-3 py-1.5 text-xs uppercase tracking-wider text-white transition hover:bg-white hover:text-black"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -227,22 +260,22 @@ export function DashboardPage({ onNavigateTab }) {
         </div>
 
         {errorMessage && (
-          <div className="border-b border-white/15 bg-black px-4 py-3 font-mono text-xs text-neutral-200">
+          <div className="border-b border-rose-400/20 bg-rose-500/10 px-5 py-3 font-mono text-xs text-rose-200">
             {errorMessage}
           </div>
         )}
 
         {isLoading ? (
-          <div className="p-12 text-center font-mono text-xs uppercase tracking-widest text-neutral-400">
-            Loading webhook events...
+          <div className="px-6 py-16 text-center text-xs text-zinc-500">
+            Loading webhook events…
           </div>
         ) : events.length === 0 ? (
-          <div className="p-12 text-center">
+          <div className="px-6 py-16 text-center">
             {statusFilter !== 'ALL' || endpointFilter ? (
               <>
                 <p className="text-sm font-medium text-white">No events match the active filters</p>
-                <p className="mt-1 text-xs text-neutral-400">
-                  Try switching back to ALL statuses or clearing the endpoint filter.
+                <p className="mt-1.5 text-xs text-zinc-400">
+                  Switch back to ALL statuses or clear the endpoint filter to view recorded events.
                 </p>
                 <div className="mt-6 flex justify-center">
                   <button
@@ -252,7 +285,7 @@ export function DashboardPage({ onNavigateTab }) {
                       setEndpointFilter('');
                       setPage(1);
                     }}
-                    className="border border-white bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200"
+                    className="rounded-full bg-white px-4 py-2 text-xs font-medium text-black transition hover:bg-zinc-200"
                   >
                     Clear Filters
                   </button>
@@ -261,14 +294,14 @@ export function DashboardPage({ onNavigateTab }) {
             ) : (
               <>
                 <p className="text-sm font-medium text-white">No webhook events found</p>
-                <p className="mt-1 text-xs text-neutral-400">
-                  Create an endpoint or trigger a simulated payment in the Live Sandbox to see live ingest and retries.
+                <p className="mt-1.5 text-xs text-zinc-400">
+                  Register an endpoint or trigger a simulated payment in the Live Sandbox to observe delivery and retries.
                 </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => onNavigateTab('sandbox')}
-                    className="inline-flex items-center gap-2 border border-white bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200"
+                    className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-medium text-black transition hover:bg-zinc-200"
                   >
                     <FlaskConical className="h-3.5 w-3.5" />
                     Open Live Sandbox
@@ -276,7 +309,7 @@ export function DashboardPage({ onNavigateTab }) {
                   <button
                     type="button"
                     onClick={() => onNavigateTab('endpoints')}
-                    className="inline-flex items-center gap-2 border border-white/25 bg-black px-4 py-2 text-xs font-medium uppercase tracking-wider text-white transition hover:bg-white hover:text-black"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2 text-xs font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.08]"
                   >
                     <Webhook className="h-3.5 w-3.5" />
                     Manage Endpoints
@@ -289,55 +322,55 @@ export function DashboardPage({ onNavigateTab }) {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-white/15 bg-black font-mono text-[11px] uppercase tracking-wider text-neutral-400">
-                  <th className="px-4 py-3">Timestamp</th>
-                  <th className="px-4 py-3">Endpoint</th>
-                  <th className="px-4 py-3">Event ID</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Attempts</th>
-                  <th className="px-4 py-3">Last Error / Next Retry</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                <tr className="border-b border-white/[0.06] text-[11px] font-medium text-zinc-500">
+                  <th className="px-5 py-3.5 font-medium">Timestamp</th>
+                  <th className="px-5 py-3.5 font-medium">Endpoint</th>
+                  <th className="px-5 py-3.5 font-medium">Event ID</th>
+                  <th className="px-5 py-3.5 font-medium">Status</th>
+                  <th className="px-5 py-3.5 font-medium">Attempts</th>
+                  <th className="px-5 py-3.5 font-medium">Last Error / Next Retry</th>
+                  <th className="px-5 py-3.5 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
+              <tbody className="divide-y divide-white/[0.06]">
                 {events.map((event) => {
                   const isReplaying = replayingEventId === event._id;
                   return (
                     <tr key={event._id} className="transition hover:bg-white/[0.03]">
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-neutral-300">
+                      <td className="whitespace-nowrap px-5 py-3.5 font-mono text-[11px] text-zinc-400">
                         {formatTimestamp(event.createdAt)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-5 py-3.5">
                         <div className="font-medium text-white">
                           {event.endpointId?.name || 'Unknown'}
                         </div>
-                        <div className="font-mono text-[11px] text-neutral-400">
+                        <div className="font-mono text-[11px] text-zinc-500">
                           {event.endpointId?.slug || '—'}
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-neutral-300">
+                      <td className="whitespace-nowrap px-5 py-3.5 font-mono text-zinc-300">
                         {formatShortId(event._id)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3">
+                      <td className="whitespace-nowrap px-5 py-3.5">
                         <StatusBadge status={event.status} />
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono">
+                      <td className="whitespace-nowrap px-5 py-3.5 font-mono text-zinc-300">
                         {event.attemptCount}
                       </td>
-                      <td className="max-w-xs px-4 py-3 font-mono text-[11px] text-neutral-300">
-                        <div className="truncate">{event.lastError || '—'}</div>
+                      <td className="max-w-xs px-5 py-3.5 font-mono text-[11px] text-zinc-400">
+                        <div className="truncate text-zinc-300">{event.lastError || '—'}</div>
                         {event.status === 'RETRYING' && event.nextRetryAt && (
-                          <div className="text-neutral-400">
+                          <div className="mt-0.5 text-amber-300/80">
                             Next retry {formatRetryCountdown(event.nextRetryAt)}
                           </div>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-2">
+                      <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setInspectedEventId(event._id)}
-                            className="inline-flex items-center gap-1 border border-white/25 bg-black px-2.5 py-1 text-[11px] uppercase tracking-wider text-white transition hover:bg-white hover:text-black"
+                            className="inline-flex items-center gap-1 rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
                           >
                             <Eye className="h-3 w-3" />
                             Inspect
@@ -346,7 +379,7 @@ export function DashboardPage({ onNavigateTab }) {
                             type="button"
                             onClick={() => handleReplayClick(event._id)}
                             disabled={isReplaying}
-                            className="inline-flex items-center gap-1 border border-white bg-white px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-medium text-black transition hover:bg-zinc-200 disabled:opacity-50"
                           >
                             {isReplaying ? (
                               <RefreshCw className="h-3 w-3 animate-spin" />
@@ -366,17 +399,17 @@ export function DashboardPage({ onNavigateTab }) {
         )}
 
         {pagination.total > 0 && (
-          <div className="flex items-center justify-between border-t border-white/15 px-4 py-3 text-xs">
-            <span className="font-mono text-neutral-400">
+          <div className="flex items-center justify-between border-t border-white/[0.06] px-5 py-3.5 text-xs">
+            <span className="font-mono text-zinc-500">
               Page {pagination.page} of {pagination.totalPages} ({pagination.total} events)
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={pagination.page <= 1}
-                className="inline-flex items-center gap-1 border border-white/25 px-2.5 py-1 uppercase tracking-wider transition hover:bg-white hover:text-black disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1 text-zinc-300 transition hover:border-white/20 hover:text-white disabled:opacity-35"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Prev
@@ -385,7 +418,7 @@ export function DashboardPage({ onNavigateTab }) {
                 type="button"
                 onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
                 disabled={pagination.page >= pagination.totalPages}
-                className="inline-flex items-center gap-1 border border-white/25 px-2.5 py-1 uppercase tracking-wider transition hover:bg-white hover:text-black disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1 text-zinc-300 transition hover:border-white/20 hover:text-white disabled:opacity-35"
               >
                 Next
                 <ChevronRight className="h-3.5 w-3.5" />

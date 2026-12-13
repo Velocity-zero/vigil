@@ -1,37 +1,34 @@
-import { AlertTriangle, Check, Clock, RefreshCw } from 'lucide-react';
-
 const STATUS_STYLES = {
   DELIVERED: {
     label: 'DELIVERED',
-    className: 'border-white bg-white text-black font-semibold',
-    Icon: Check,
+    dotClass: 'bg-emerald-400',
+    pillClass: 'border-white/[0.08] bg-white/[0.04] text-zinc-100',
   },
   RETRYING: {
     label: 'RETRYING',
-    className: 'border-white/70 bg-neutral-900 text-white border-dashed',
-    Icon: RefreshCw,
+    dotClass: 'bg-amber-400 animate-pulse',
+    pillClass: 'border-white/[0.08] bg-white/[0.04] text-zinc-100',
   },
   DEAD_LETTER: {
     label: 'DEAD_LETTER',
-    className: 'border-white bg-black text-white font-semibold',
-    Icon: AlertTriangle,
+    dotClass: 'bg-rose-400',
+    pillClass: 'border-rose-400/20 bg-rose-500/[0.08] text-rose-100',
   },
   PENDING: {
     label: 'PENDING',
-    className: 'border-white/30 bg-black text-neutral-300',
-    Icon: Clock,
+    dotClass: 'bg-zinc-400',
+    pillClass: 'border-white/[0.07] bg-white/[0.03] text-zinc-300',
   },
 };
 
 export function StatusBadge({ status }) {
   const config = STATUS_STYLES[status] || STATUS_STYLES.PENDING;
-  const Icon = config.Icon;
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider ${config.className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium tracking-tight ${config.pillClass}`}
     >
-      <Icon className={`h-3 w-3 ${status === 'RETRYING' ? 'animate-spin' : ''}`} />
+      <span className={`h-1.5 w-1.5 rounded-full ${config.dotClass}`} />
       {config.label}
     </span>
   );

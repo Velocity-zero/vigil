@@ -32,10 +32,28 @@ import {
 
 const FAULT_MODES = [
   { id: 'ONLINE', label: 'ONLINE (200 OK)', description: 'Normal healthy delivery' },
-  { id: 'SERVER DOWN', modeValue: 'DOWN', label: 'SERVER DOWN (503)', description: 'Triggers exponential retry queue' },
-  { id: 'RESTARTING', label: 'RESTARTING (2× 503 → 200)', description: 'Fails twice then auto-recovers' },
-  { id: 'BAD REQUEST', modeValue: 'BAD_REQUEST', label: 'BAD REQUEST (400)', description: 'Non-retryable → straight to DLQ' },
-  { id: 'TIMEOUT', label: 'TIMEOUT (5s Delay)', description: 'Exceeds Vigil 4s abort threshold' },
+  {
+    id: 'SERVER DOWN',
+    modeValue: 'DOWN',
+    label: 'SERVER DOWN (503)',
+    description: 'Triggers exponential retry queue',
+  },
+  {
+    id: 'RESTARTING',
+    label: 'RESTARTING (2× 503 → 200)',
+    description: 'Fails twice then auto-recovers',
+  },
+  {
+    id: 'BAD REQUEST',
+    modeValue: 'BAD_REQUEST',
+    label: 'BAD REQUEST (400)',
+    description: 'Non-retryable → straight to DLQ',
+  },
+  {
+    id: 'TIMEOUT',
+    label: 'TIMEOUT (5s Delay)',
+    description: 'Exceeds Vigil 4s abort threshold',
+  },
 ];
 
 export function SandboxPage() {
@@ -221,8 +239,8 @@ export function SandboxPage() {
 
   if (isLoading) {
     return (
-      <div className="border border-white/20 bg-neutral-950 p-12 text-center font-mono text-xs uppercase tracking-widest text-neutral-400">
-        Initializing Live Sandbox...
+      <div className="vigil-glass rounded-2xl px-6 py-16 text-center text-xs text-zinc-500">
+        Initializing Live Sandbox…
       </div>
     );
   }
@@ -232,71 +250,72 @@ export function SandboxPage() {
   return (
     <div className="space-y-6">
       {errorMessage && (
-        <div className="border border-white/30 bg-black p-3 font-mono text-xs text-neutral-200">
+        <div className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 font-mono text-xs text-rose-200">
           {errorMessage}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left Panel: Customer & Razorpay Checkout Simulator */}
-        <section className="border border-white/20 bg-neutral-950 p-6 flex flex-col justify-between space-y-6">
+        <section className="vigil-glass flex flex-col justify-between space-y-6 rounded-2xl p-6">
           <div className="space-y-5">
-            <div className="flex items-center justify-between border-b border-white/15 pb-4">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
               <div className="flex items-center gap-2.5">
-                <CreditCard className="h-4 w-4 text-white" />
-                <h2 className="text-sm font-semibold uppercase tracking-wider">
+                <CreditCard className="h-4 w-4 text-zinc-300" />
+                <h2 className="text-sm font-semibold tracking-tight text-white">
                   Customer &amp; Razorpay Checkout
                 </h2>
               </div>
-              <span className="border border-white/25 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-neutral-300">
+              <span className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-zinc-400">
                 Webhook Producer
               </span>
             </div>
 
-            <div className="border border-white/25 bg-black p-5">
+            {/* Apple-Pay-style Minimalist Checkout Card */}
+            <div className="rounded-2xl border border-white/[0.1] bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[11px] font-mono uppercase tracking-widest text-neutral-400">
-                    Checkout Order
-                  </p>
-                  <h3 className="mt-1 text-lg font-semibold">PrimeStream Monthly Plan</h3>
-                  <p className="mt-1 text-xs text-neutral-400">
-                    Fires <span className="font-mono text-neutral-200">payment.captured</span>{' '}
-                    webhook to Vigil ingest endpoint.
+                  <p className="text-[11px] font-medium text-zinc-400">Checkout Order</p>
+                  <h3 className="mt-1 text-lg font-semibold tracking-tight text-white">
+                    PrimeStream Monthly Plan
+                  </h3>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    Dispatches <span className="font-mono text-zinc-200">payment.captured</span> to
+                    your Vigil ingest route.
                   </p>
                 </div>
                 <div className="text-right font-mono">
-                  <span className="text-2xl font-semibold">₹999</span>
-                  <p className="text-[11px] text-neutral-400">/ month</p>
+                  <span className="text-2xl font-semibold tracking-tight text-white">₹999</span>
+                  <p className="text-[11px] text-zinc-500">/ month</p>
                 </div>
               </div>
             </div>
 
             {endpoints.length === 0 ? (
-              <div className="border border-white/20 bg-black p-4 space-y-3">
-                <p className="text-xs text-neutral-300">
-                  No webhook endpoints exist yet. Provision a demo endpoint wired to Vigil&apos;s built-in merchant server in one click:
+              <div className="vigil-well space-y-3 rounded-xl p-4">
+                <p className="text-xs text-zinc-300">
+                  No webhook endpoints exist yet. Provision a demo route connected to Vigil&apos;s built-in mock merchant server in one click:
                 </p>
                 <button
                   type="button"
                   onClick={handleAutoCreateDemoEndpoint}
                   disabled={isCreatingDemo}
-                  className="inline-flex w-full items-center justify-center gap-2 border border-white bg-white px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200 disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-medium text-black transition hover:bg-zinc-200 disabled:opacity-50"
                 >
                   <Plus className="h-4 w-4" />
-                  {isCreatingDemo ? 'Creating Demo Endpoint...' : 'Auto-Create Demo Endpoint'}
+                  {isCreatingDemo ? 'Creating Demo Endpoint…' : 'Auto-Create Demo Endpoint'}
                 </button>
               </div>
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium uppercase tracking-wider text-neutral-300">
+                  <label className="block text-xs font-medium text-zinc-300">
                     Target Ingest Endpoint
                   </label>
                   <select
                     value={selectedEndpointId}
                     onChange={(e) => setSelectedEndpointId(e.target.value)}
-                    className="mt-1.5 w-full border border-white/25 bg-black px-3 py-2 font-mono text-xs text-white focus:border-white focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-white/[0.08] bg-[#0e0e11] px-3.5 py-2.5 font-mono text-xs text-white focus:border-white/30 focus:outline-none"
                   >
                     {endpoints.map((ep) => (
                       <option key={ep._id} value={ep._id}>
@@ -307,13 +326,13 @@ export function SandboxPage() {
                 </div>
 
                 {selectedEndpoint && !selectedEndpoint.isActive && (
-                  <div className="border border-white/30 bg-black p-3 font-mono text-xs text-neutral-300">
+                  <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2.5 font-mono text-xs text-amber-200">
                     This endpoint is currently PAUSED and will return 404 on ingest. Activate it in the Endpoints tab or select an active endpoint.
                   </div>
                 )}
 
-                <div className="space-y-2 border border-white/15 bg-black p-3.5 text-xs">
-                  <label className="flex cursor-pointer items-center gap-2.5">
+                <div className="vigil-well space-y-2.5 rounded-xl p-4 text-xs">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-zinc-200">
                     <input
                       type="checkbox"
                       checked={signWithHmac && !sendInvalidSignature}
@@ -325,25 +344,25 @@ export function SandboxPage() {
                           setSignWithHmac(false);
                         }
                       }}
-                      className="h-3.5 w-3.5 accent-white"
+                      className="h-3.5 w-3.5 rounded accent-white"
                     />
-                    <ShieldCheck className="h-3.5 w-3.5 text-neutral-300" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-zinc-400" />
                     <span>Sign with HMAC-SHA256</span>
                   </label>
 
-                  <label className="flex cursor-pointer items-center gap-2.5 text-neutral-300">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-zinc-300">
                     <input
                       type="checkbox"
                       checked={sendInvalidSignature}
                       onChange={(e) => setSendInvalidSignature(e.target.checked)}
-                      className="h-3.5 w-3.5 accent-white"
+                      className="h-3.5 w-3.5 rounded accent-white"
                     />
                     <span>Send Invalid Signature (demo 401 rejection)</span>
                   </label>
 
-                  <p className="border-t border-white/10 pt-2 font-mono text-[11px] text-neutral-400">
+                  <p className="border-t border-white/[0.06] pt-2.5 font-mono text-[11px] text-zinc-500">
                     Active signature mode:{' '}
-                    <span className="text-neutral-200">
+                    <span className="text-zinc-200">
                       {sendInvalidSignature
                         ? 'Invalid HMAC (expects 401)'
                         : signWithHmac
@@ -361,18 +380,18 @@ export function SandboxPage() {
               type="button"
               onClick={handleSimulatePayment}
               disabled={!selectedEndpoint || isSendingPayment}
-              className="inline-flex w-full items-center justify-center gap-2 border border-white bg-white px-4 py-3 text-sm font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-medium text-black shadow-[0_1px_2px_rgba(0,0,0,0.4)] transition hover:bg-zinc-200 active:scale-[0.995] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Zap className="h-4 w-4" />
-              {isSendingPayment ? 'Sending Webhook...' : 'Simulate ₹999 Payment'}
+              {isSendingPayment ? 'Sending Webhook…' : 'Simulate ₹999 Payment'}
             </button>
 
             {ingestFeedback && (
               <div
-                className={`border p-3 font-mono text-xs ${
+                className={`rounded-xl border px-3.5 py-2.5 font-mono text-xs ${
                   ingestFeedback.ok
-                    ? 'border-white/40 bg-black text-white'
-                    : 'border-white bg-black text-neutral-200'
+                    ? 'border-emerald-400/20 bg-emerald-500/[0.08] text-emerald-100'
+                    : 'border-rose-400/25 bg-rose-500/10 text-rose-200'
                 }`}
               >
                 {ingestFeedback.message}
@@ -382,21 +401,21 @@ export function SandboxPage() {
         </section>
 
         {/* Right Panel: Merchant Server & 5 Fault Switches */}
-        <section className="border border-white/20 bg-neutral-950 p-6 flex flex-col justify-between space-y-6">
+        <section className="vigil-glass flex flex-col justify-between space-y-6 rounded-2xl p-6">
           <div className="space-y-5">
-            <div className="flex items-center justify-between border-b border-white/15 pb-4">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
               <div className="flex items-center gap-2.5">
-                <Server className="h-4 w-4 text-white" />
-                <h2 className="text-sm font-semibold uppercase tracking-wider">
+                <Server className="h-4 w-4 text-zinc-300" />
+                <h2 className="text-sm font-semibold tracking-tight text-white">
                   Merchant Server &amp; 5 Fault Switches
                 </h2>
               </div>
-              <span className="border border-white/25 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-neutral-300">
+              <span className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-zinc-400">
                 Mock Target
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5">
+            <div className="grid grid-cols-1 gap-2">
               {FAULT_MODES.map((item) => {
                 const modeKey = item.modeValue || item.id;
                 const isSelected = simulatorState.mode === modeKey;
@@ -407,17 +426,17 @@ export function SandboxPage() {
                     type="button"
                     disabled={isUpdatingMode}
                     onClick={() => handleSwitchMode(modeKey)}
-                    className={`flex items-center justify-between border px-4 py-2.5 text-left transition ${
+                    className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition ${
                       isSelected
-                        ? 'border-white bg-white text-black'
-                        : 'border-white/20 bg-black text-white hover:border-white/50'
+                        ? 'border-white bg-white text-black shadow-[0_4px_24px_rgba(255,255,255,0.1)]'
+                        : 'border-white/[0.07] bg-white/[0.02] text-white hover:border-white/20 hover:bg-white/[0.05]'
                     }`}
                   >
                     <div>
                       <div className="font-mono text-xs font-semibold">{item.label}</div>
                       <div
-                        className={`text-[11px] ${
-                          isSelected ? 'text-neutral-700' : 'text-neutral-400'
+                        className={`mt-0.5 text-[11px] ${
+                          isSelected ? 'text-zinc-600' : 'text-zinc-400'
                         }`}
                       >
                         {item.description}
@@ -425,8 +444,10 @@ export function SandboxPage() {
                     </div>
 
                     <span
-                      className={`font-mono text-[10px] uppercase tracking-wider ${
-                        isSelected ? 'font-bold' : 'text-neutral-500'
+                      className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider ${
+                        isSelected
+                          ? 'bg-black/10 text-black'
+                          : 'border border-white/[0.07] text-zinc-500'
                       }`}
                     >
                       {isSelected ? 'ACTIVE' : 'SELECT'}
@@ -437,27 +458,37 @@ export function SandboxPage() {
             </div>
           </div>
 
-          <div className="border border-white/25 bg-black p-4">
+          {/* Live Customer Subscription Status */}
+          <div className="vigil-well rounded-xl p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-neutral-400">
+                <p className="text-[11px] font-medium text-zinc-500">
                   Customer Subscription Status
                 </p>
-                <div className="mt-1.5 flex items-center gap-2">
+                <div className="mt-1.5 inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1">
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      isSubscriptionActive
+                        ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.65)]'
+                        : 'bg-zinc-500'
+                    }`}
+                  />
                   {isSubscriptionActive ? (
-                    <Unlock className="h-4 w-4 text-white" />
+                    <Unlock className="h-3.5 w-3.5 text-white" />
                   ) : (
-                    <Lock className="h-4 w-4 text-neutral-400" />
+                    <Lock className="h-3.5 w-3.5 text-zinc-400" />
                   )}
-                  <span className="font-mono text-sm font-semibold">
+                  <span className="font-mono text-xs font-medium text-white">
                     {isSubscriptionActive
                       ? 'ACTIVE (Unlocked)'
                       : 'LOCKED (Payment Processing...)'}
                   </span>
                 </div>
-                <p className="mt-1 font-mono text-[11px] text-neutral-400">
+                <p className="mt-2 font-mono text-[11px] text-zinc-500">
                   Last Order:{' '}
-                  {simulatorState.lastOrder?.orderId || 'None received yet'}
+                  <span className="text-zinc-300">
+                    {simulatorState.lastOrder?.orderId || 'None received yet'}
+                  </span>
                   {simulatorState.mode === 'RESTARTING'
                     ? ` · Restart failures left: ${simulatorState.restartingFailuresLeft}`
                     : ''}
@@ -468,7 +499,7 @@ export function SandboxPage() {
                 type="button"
                 disabled={isUpdatingMode}
                 onClick={handleResetSubscription}
-                className="inline-flex items-center gap-1.5 border border-white/25 px-3 py-1.5 text-xs uppercase tracking-wider text-white transition hover:bg-white hover:text-black disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white disabled:opacity-50"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset Subscription
@@ -479,45 +510,45 @@ export function SandboxPage() {
       </div>
 
       {/* Bottom Strip: Live Recent Sandbox Events */}
-      <section className="border border-white/20 bg-neutral-950">
-        <div className="flex items-center justify-between border-b border-white/15 px-5 py-3.5">
+      <section className="vigil-glass overflow-hidden rounded-2xl">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            <h3 className="text-xs font-medium text-zinc-200">
               Live Recent Sandbox Events (Auto-Polling 2s)
             </h3>
           </div>
-          <span className="font-mono text-[11px] text-neutral-400">Latest 5 events</span>
+          <span className="font-mono text-[11px] text-zinc-500">Latest 5 events</span>
         </div>
 
         {recentEvents.length === 0 ? (
-          <div className="p-6 text-center font-mono text-xs text-neutral-400">
+          <div className="px-6 py-8 text-center font-mono text-xs text-zinc-500">
             No events recorded yet. Click &ldquo;Simulate ₹999 Payment&rdquo; above to watch live delivery.
           </div>
         ) : (
-          <div className="divide-y divide-white/10">
+          <div className="divide-y divide-white/[0.06]">
             {recentEvents.map((event) => {
               const isReplaying = replayingId === event._id;
               return (
                 <div
                   key={event._id}
-                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 text-xs transition hover:bg-white/[0.03]"
                 >
                   <div className="flex flex-wrap items-center gap-3">
                     <StatusBadge status={event.status} />
-                    <span className="font-mono text-neutral-300">
-                      {formatShortId(event._id)}
-                    </span>
+                    <span className="font-mono text-zinc-400">{formatShortId(event._id)}</span>
                     <span className="font-medium text-white">
                       {event.endpointId?.name || 'Endpoint'}
                     </span>
-                    <span className="font-mono text-[11px] text-neutral-400">
-                      {event.payload?.orderId || ''}
-                    </span>
+                    {event.payload?.orderId && (
+                      <span className="font-mono text-[11px] text-zinc-500">
+                        {event.payload.orderId}
+                      </span>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono text-[11px] text-neutral-400">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono text-[11px] text-zinc-400">
                       Attempts: {event.attemptCount}
                       {event.lastError ? ` · ${event.lastError}` : ''}
                       {event.status === 'RETRYING' && event.nextRetryAt
@@ -528,7 +559,7 @@ export function SandboxPage() {
                     <button
                       type="button"
                       onClick={() => setInspectedEventId(event._id)}
-                      className="inline-flex items-center gap-1 border border-white/25 bg-black px-2.5 py-1 text-[11px] uppercase tracking-wider text-white transition hover:bg-white hover:text-black"
+                      className="inline-flex items-center gap-1 rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
                     >
                       <Eye className="h-3 w-3" />
                       Inspect
@@ -538,7 +569,7 @@ export function SandboxPage() {
                       type="button"
                       onClick={() => handleInlineReplay(event._id)}
                       disabled={isReplaying}
-                      className="inline-flex items-center gap-1 border border-white bg-white px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-medium text-black transition hover:bg-zinc-200 disabled:opacity-50"
                     >
                       {isReplaying ? (
                         <RefreshCw className="h-3 w-3 animate-spin" />

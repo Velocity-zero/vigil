@@ -3,6 +3,16 @@ import { Check, Copy, Play, RefreshCw, X } from 'lucide-react';
 import { fetchEventDetails, replayEvent } from '../services/apiClient';
 import { StatusBadge, formatRetryCountdown, formatTimestamp } from './StatusBadge';
 
+function getAttemptDotClass(httpStatus) {
+  if (httpStatus !== null && httpStatus >= 200 && httpStatus < 300) {
+    return 'bg-emerald-400';
+  }
+  if (httpStatus !== null && httpStatus >= 400 && httpStatus < 500) {
+    return 'bg-rose-400';
+  }
+  return 'bg-amber-400';
+}
+
 export function EventInspectorModal({ eventId, onClose, onReplayed }) {
   const [eventData, setEventData] = useState(null);
   const [attempts, setAttempts] = useState([]);
@@ -74,20 +84,21 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
   if (!eventId) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs">
-      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col border border-white/25 bg-neutral-950 text-white">
-        <div className="flex items-center justify-between border-b border-white/15 px-6 py-4">
-          <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wider">Event Inspector</h2>
-            <p className="mt-0.5 font-mono text-xs text-neutral-400">{eventId}</p>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+      <div className="vigil-glass-elevated flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl text-white">
+        {/* Modal Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-6 py-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold tracking-tight text-white">Event Inspector</h2>
+            <p className="mt-0.5 truncate font-mono text-xs text-zinc-500">{eventId}</p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={loadDetails}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 border border-white/25 px-3 py-1.5 text-xs uppercase tracking-wider text-white transition hover:bg-white hover:text-black disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white disabled:opacity-50"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -97,21 +108,21 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
               type="button"
               onClick={handleReplay}
               disabled={isLoading || isReplaying}
-              className="inline-flex items-center gap-2 border border-white bg-white px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-medium text-black transition hover:bg-zinc-200 disabled:opacity-50"
             >
               {isReplaying ? (
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Play className="h-3.5 w-3.5" />
               )}
-              {isReplaying ? 'Replaying...' : 'Replay Event'}
+              {isReplaying ? 'Replaying…' : 'Replay Event'}
             </button>
 
             <button
               type="button"
               onClick={onClose}
               aria-label="Close inspector"
-              className="border border-white/20 p-1.5 text-neutral-300 transition hover:bg-white hover:text-black"
+              className="rounded-full border border-white/[0.08] bg-white/[0.03] p-1.5 text-zinc-400 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -120,119 +131,132 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {errorMessage && (
-            <div className="border border-white/30 bg-black p-3 font-mono text-xs text-neutral-200">
+            <div className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 font-mono text-xs text-rose-200">
               {errorMessage}
             </div>
           )}
 
           {isLoading ? (
-            <div className="py-12 text-center font-mono text-xs uppercase tracking-widest text-neutral-400">
-              Loading event timeline...
+            <div className="py-16 text-center text-xs text-zinc-500">
+              Loading event timeline…
             </div>
           ) : eventData ? (
             <>
+              {/* Metadata Cards */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="border border-white/15 bg-black p-3">
-                  <div className="text-[11px] uppercase tracking-wider text-neutral-400">
-                    Status
-                  </div>
+                <div className="vigil-well rounded-xl p-3.5">
+                  <div className="text-[11px] font-medium text-zinc-500">Status</div>
                   <div className="mt-2">
                     <StatusBadge status={eventData.status} />
                   </div>
                 </div>
 
-                <div className="border border-white/15 bg-black p-3">
-                  <div className="text-[11px] uppercase tracking-wider text-neutral-400">
-                    Endpoint
-                  </div>
-                  <div className="mt-1.5 text-sm font-medium">
+                <div className="vigil-well rounded-xl p-3.5">
+                  <div className="text-[11px] font-medium text-zinc-500">Endpoint</div>
+                  <div className="mt-1.5 truncate text-sm font-medium text-white">
                     {eventData.endpointId?.name || 'Deleted Endpoint'}
                   </div>
-                  <div className="font-mono text-[11px] text-neutral-400">
+                  <div className="truncate font-mono text-[11px] text-zinc-500">
                     /ingest/{eventData.endpointId?.slug || '—'}
                   </div>
                 </div>
 
-                <div className="border border-white/15 bg-black p-3">
-                  <div className="text-[11px] uppercase tracking-wider text-neutral-400">
-                    Attempts
+                <div className="vigil-well rounded-xl p-3.5">
+                  <div className="text-[11px] font-medium text-zinc-500">Attempts</div>
+                  <div className="mt-1.5 font-mono text-sm font-semibold text-white">
+                    {eventData.attemptCount}
                   </div>
-                  <div className="mt-1.5 font-mono text-sm">{eventData.attemptCount}</div>
-                  <div className="font-mono text-[11px] text-neutral-400">
-                    Created {formatTimestamp(eventData.createdAt)}
+                  <div className="truncate font-mono text-[11px] text-zinc-500">
+                    {formatTimestamp(eventData.createdAt)}
                   </div>
                 </div>
 
-                <div className="border border-white/15 bg-black p-3">
-                  <div className="text-[11px] uppercase tracking-wider text-neutral-400">
-                    Next Retry / Error
-                  </div>
-                  <div className="mt-1.5 font-mono text-xs">
+                <div className="vigil-well rounded-xl p-3.5">
+                  <div className="text-[11px] font-medium text-zinc-500">Next Retry / Error</div>
+                  <div className="mt-1.5 truncate font-mono text-xs text-zinc-200">
                     {eventData.nextRetryAt
-                      ? `${formatRetryCountdown(eventData.nextRetryAt)} (${formatTimestamp(eventData.nextRetryAt)})`
+                      ? formatRetryCountdown(eventData.nextRetryAt)
                       : 'None scheduled'}
                   </div>
-                  <div className="mt-0.5 truncate font-mono text-[11px] text-neutral-400">
+                  <div className="mt-0.5 truncate font-mono text-[11px] text-zinc-500">
                     {eventData.lastError || 'No error'}
                   </div>
                 </div>
               </div>
 
+              {/* Vertical Connected Delivery Attempts Timeline */}
               <section>
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-300">
+                <h3 className="mb-3 text-xs font-medium text-zinc-400">
                   Delivery Attempts Timeline ({attempts.length})
                 </h3>
 
                 {attempts.length === 0 ? (
-                  <div className="border border-white/15 bg-black p-4 font-mono text-xs text-neutral-400">
+                  <div className="vigil-well rounded-xl p-4 font-mono text-xs text-zinc-500">
                     No delivery attempts recorded yet.
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    {attempts.map((attempt) => (
-                      <div
-                        key={attempt._id}
-                        className="border border-white/15 bg-black p-3.5 text-xs"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-3 font-mono">
-                            <span className="border border-white/25 px-2 py-0.5 font-semibold">
-                              Attempt #{attempt.attemptNumber}
-                            </span>
-                            <span>
-                              HTTP{' '}
-                              {attempt.httpStatus !== null ? attempt.httpStatus : 'NETWORK/TIMEOUT'}
-                            </span>
-                            <span className="text-neutral-400">{attempt.latencyMs}ms</span>
-                          </div>
-                          <span className="font-mono text-[11px] text-neutral-400">
-                            {formatTimestamp(attempt.createdAt)}
-                          </span>
-                        </div>
+                  <div className="relative space-y-3 pl-5">
+                    <div
+                      aria-hidden="true"
+                      className="absolute bottom-4 left-[7px] top-4 w-px bg-white/[0.08]"
+                    />
 
-                        {(attempt.error || attempt.responseBody) && (
-                          <div className="mt-2 border-t border-white/10 pt-2 font-mono text-[11px] text-neutral-300 break-all">
-                            {attempt.error ? `Error: ${attempt.error}` : ''}
-                            {attempt.error && attempt.responseBody ? ' | ' : ''}
-                            {attempt.responseBody ? `Response: ${attempt.responseBody}` : ''}
+                    {attempts.map((attempt) => {
+                      const dotClass = getAttemptDotClass(attempt.httpStatus);
+                      return (
+                        <div key={attempt._id} className="relative">
+                          <span
+                            aria-hidden="true"
+                            className={`absolute -left-5 top-4 h-3.5 w-3.5 rounded-full border-[3px] border-[#0e0e10] ${dotClass}`}
+                          />
+
+                          <div className="vigil-well rounded-xl p-4 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2 font-mono">
+                                <span className="rounded-full border border-white/[0.1] bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-white">
+                                  Attempt #{attempt.attemptNumber}
+                                </span>
+                                <span className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 text-[11px] text-zinc-200">
+                                  HTTP{' '}
+                                  {attempt.httpStatus !== null
+                                    ? attempt.httpStatus
+                                    : 'NETWORK/TIMEOUT'}
+                                </span>
+                                <span className="text-[11px] text-zinc-400">
+                                  {attempt.latencyMs}ms
+                                </span>
+                              </div>
+                              <span className="font-mono text-[11px] text-zinc-500">
+                                {formatTimestamp(attempt.createdAt)}
+                              </span>
+                            </div>
+
+                            {(attempt.error || attempt.responseBody) && (
+                              <div className="mt-2.5 rounded-lg border border-white/[0.05] bg-black/50 px-3 py-2 font-mono text-[11px] text-zinc-300 break-all">
+                                {attempt.error ? `Error: ${attempt.error}` : ''}
+                                {attempt.error && attempt.responseBody ? ' · ' : ''}
+                                {attempt.responseBody ? `Response: ${attempt.responseBody}` : ''}
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
-                    ))}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </section>
 
+              {/* Raw JSON Payload & Headers Viewer */}
               <section>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] p-1">
                     <button
                       type="button"
                       onClick={() => setActiveJsonTab('payload')}
-                      className={`border px-3 py-1 text-xs font-medium uppercase tracking-wider transition ${
+                      className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                         activeJsonTab === 'payload'
-                          ? 'border-white bg-white text-black'
-                          : 'border-white/20 bg-black text-neutral-400 hover:text-white'
+                          ? 'bg-white text-black'
+                          : 'text-zinc-400 hover:text-white'
                       }`}
                     >
                       Raw JSON Payload
@@ -240,10 +264,10 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
                     <button
                       type="button"
                       onClick={() => setActiveJsonTab('headers')}
-                      className={`border px-3 py-1 text-xs font-medium uppercase tracking-wider transition ${
+                      className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                         activeJsonTab === 'headers'
-                          ? 'border-white bg-white text-black'
-                          : 'border-white/20 bg-black text-neutral-400 hover:text-white'
+                          ? 'bg-white text-black'
+                          : 'text-zinc-400 hover:text-white'
                       }`}
                     >
                       Headers
@@ -253,14 +277,18 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
                   <button
                     type="button"
                     onClick={handleCopyJson}
-                    className="inline-flex items-center gap-1.5 border border-white/25 px-3 py-1 text-xs uppercase tracking-wider text-white transition hover:bg-white hover:text-black"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1 text-xs font-medium text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
                   >
-                    {copiedJson ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedJson ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
                     {copiedJson ? 'Copied' : 'Copy JSON'}
                   </button>
                 </div>
 
-                <pre className="max-h-64 overflow-auto border border-white/15 bg-black p-4 font-mono text-xs text-neutral-200">
+                <pre className="vigil-well max-h-64 overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed text-zinc-200">
                   {JSON.stringify(
                     activeJsonTab === 'payload' ? eventData.payload : eventData.headers,
                     null,

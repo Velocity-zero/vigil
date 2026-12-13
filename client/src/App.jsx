@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
+import VigilLogo from './components/VigilLogo';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import DashboardPage from './pages/DashboardPage';
 import EndpointsPage from './pages/EndpointsPage';
@@ -31,7 +32,12 @@ function AuthenticatedShell() {
   }, [loadHealthStatus]);
 
   return (
-    <div className="min-h-screen bg-black text-white flex flex-col">
+    <div className="relative min-h-screen bg-[#050505] text-white flex flex-col">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(255,255,255,0.06),transparent)]"
+      />
+
       <Navbar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -41,7 +47,7 @@ function AuthenticatedShell() {
         isLoadingHealth={isLoadingHealth}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
+      <main className="relative mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         {activeTab === 'overview' && <DashboardPage onNavigateTab={setActiveTab} />}
         {activeTab === 'endpoints' && <EndpointsPage />}
         {activeTab === 'sandbox' && <SandboxPage />}
@@ -55,8 +61,9 @@ function VigilRouter() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-black text-white flex items-center justify-center font-mono text-xs uppercase tracking-widest text-neutral-400">
-        Verifying session...
+      <main className="min-h-screen bg-[#050505] text-white flex flex-col items-center justify-center gap-4">
+        <VigilLogo className="h-10 w-10 animate-pulse" />
+        <p className="text-xs font-medium tracking-wide text-zinc-500">Verifying session…</p>
       </main>
     );
   }

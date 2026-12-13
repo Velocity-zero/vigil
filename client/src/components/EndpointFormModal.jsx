@@ -62,17 +62,17 @@ export function EndpointFormModal({ initialEndpoint, defaultAlertEmail, onClose,
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg border border-white/25 bg-neutral-950 text-white">
-        <div className="flex items-center justify-between border-b border-white/15 px-6 py-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wider">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+      <div className="vigil-glass-elevated w-full max-w-lg overflow-hidden rounded-2xl text-white">
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4">
+          <h2 className="text-base font-semibold tracking-tight text-white">
             {isEditing ? 'Edit Endpoint' : 'Create Webhook Endpoint'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="border border-white/20 p-1.5 text-neutral-300 transition hover:bg-white hover:text-black"
+            className="rounded-full border border-white/[0.08] bg-white/[0.03] p-1.5 text-zinc-400 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -80,28 +80,24 @@ export function EndpointFormModal({ initialEndpoint, defaultAlertEmail, onClose,
 
         <form onSubmit={handleSubmit} className="space-y-4 p-6">
           <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-neutral-300">
-              Endpoint Name
-            </label>
+            <label className="block text-xs font-medium text-zinc-300">Endpoint Name</label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Razorpay Payments"
-              className="mt-1.5 w-full border border-white/25 bg-black px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-white focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-white/30 focus:bg-white/[0.06] focus:outline-none"
             />
           </div>
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="block text-xs font-medium uppercase tracking-wider text-neutral-300">
-                Target URL
-              </label>
+              <label className="block text-xs font-medium text-zinc-300">Target URL</label>
               <button
                 type="button"
                 onClick={() => setTargetUrl(MOCK_TARGET_URL)}
-                className="inline-flex items-center gap-1.5 border border-white/25 bg-black px-2 py-1 font-mono text-[11px] text-neutral-200 transition hover:bg-white hover:text-black"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-zinc-300 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
               >
                 <Server className="h-3 w-3" />
                 Use Built-in Mock Merchant Server
@@ -113,19 +109,17 @@ export function EndpointFormModal({ initialEndpoint, defaultAlertEmail, onClose,
               value={targetUrl}
               onChange={(e) => setTargetUrl(e.target.value)}
               placeholder="https://example.com/webhooks/payments"
-              className="mt-1.5 w-full border border-white/25 bg-black px-3 py-2 font-mono text-xs text-white placeholder-neutral-500 focus:border-white focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2.5 font-mono text-xs text-white placeholder-zinc-500 focus:border-white/30 focus:bg-white/[0.06] focus:outline-none"
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium uppercase tracking-wider text-neutral-300">
-                Retry Strategy
-              </label>
+              <label className="block text-xs font-medium text-zinc-300">Retry Strategy</label>
               <select
                 value={strategy}
                 onChange={(e) => setStrategy(e.target.value)}
-                className="mt-1.5 w-full border border-white/25 bg-black px-3 py-2 text-xs text-white focus:border-white focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/[0.08] bg-[#121215] px-3 py-2.5 text-xs text-white focus:border-white/30 focus:outline-none"
               >
                 <option value="EXPONENTIAL">EXPONENTIAL</option>
                 <option value="FIXED">FIXED</option>
@@ -133,9 +127,7 @@ export function EndpointFormModal({ initialEndpoint, defaultAlertEmail, onClose,
             </div>
 
             <div>
-              <label className="block text-xs font-medium uppercase tracking-wider text-neutral-300">
-                Max Retries (0–10)
-              </label>
+              <label className="block text-xs font-medium text-zinc-300">Max Retries (0–10)</label>
               <input
                 type="number"
                 min={0}
@@ -143,14 +135,12 @@ export function EndpointFormModal({ initialEndpoint, defaultAlertEmail, onClose,
                 required
                 value={maxRetries}
                 onChange={(e) => setMaxRetries(e.target.value)}
-                className="mt-1.5 w-full border border-white/25 bg-black px-3 py-2 font-mono text-xs text-white focus:border-white focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2.5 font-mono text-xs text-white focus:border-white/30 focus:bg-white/[0.06] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium uppercase tracking-wider text-neutral-300">
-                Base Delay (sec)
-              </label>
+              <label className="block text-xs font-medium text-zinc-300">Base Delay (sec)</label>
               <input
                 type="number"
                 min={5}
@@ -158,44 +148,42 @@ export function EndpointFormModal({ initialEndpoint, defaultAlertEmail, onClose,
                 required
                 value={baseDelaySec}
                 onChange={(e) => setBaseDelaySec(e.target.value)}
-                className="mt-1.5 w-full border border-white/25 bg-black px-3 py-2 font-mono text-xs text-white focus:border-white focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2.5 font-mono text-xs text-white focus:border-white/30 focus:bg-white/[0.06] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-neutral-300">
-              Alert Email
-            </label>
+            <label className="block text-xs font-medium text-zinc-300">Alert Email</label>
             <input
               type="email"
               value={alertEmail}
               onChange={(e) => setAlertEmail(e.target.value)}
               placeholder="alerts@company.com"
-              className="mt-1.5 w-full border border-white/25 bg-black px-3 py-2 font-mono text-xs text-white placeholder-neutral-500 focus:border-white focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2.5 font-mono text-xs text-white placeholder-zinc-500 focus:border-white/30 focus:bg-white/[0.06] focus:outline-none"
             />
           </div>
 
           {errorMessage && (
-            <div className="border border-white/30 bg-black p-3 font-mono text-xs text-neutral-200">
+            <div className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3.5 py-2.5 font-mono text-xs text-rose-200">
               {errorMessage}
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 border-t border-white/15 pt-4">
+          <div className="flex items-center justify-end gap-2 border-t border-white/[0.08] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="border border-white/25 px-4 py-2 text-xs font-medium uppercase tracking-wider text-white transition hover:bg-white hover:text-black"
+              className="rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="border border-white bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200 disabled:opacity-50"
+              className="rounded-full bg-white px-5 py-2 text-xs font-medium text-black transition hover:bg-zinc-200 disabled:opacity-50"
             >
-              {isSaving ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Endpoint'}
+              {isSaving ? 'Saving…' : isEditing ? 'Save Changes' : 'Create Endpoint'}
             </button>
           </div>
         </form>

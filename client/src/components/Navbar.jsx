@@ -1,9 +1,10 @@
-import { Activity, FlaskConical, LogOut, Shield, User as UserIcon, Webhook } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import VigilLogo from './VigilLogo';
 
 const NAVIGATION_TABS = [
-  { id: 'overview', label: 'Overview & Events', Icon: Activity },
-  { id: 'endpoints', label: 'Endpoints', Icon: Webhook },
-  { id: 'sandbox', label: 'Live Sandbox', Icon: FlaskConical, isFeatured: true },
+  { id: 'overview', label: 'Overview & Events' },
+  { id: 'endpoints', label: 'Endpoints' },
+  { id: 'sandbox', label: 'Live Sandbox', isFeatured: true },
 ];
 
 export function Navbar({ activeTab, onTabChange, user, onLogout, health, isLoadingHealth }) {
@@ -11,91 +12,97 @@ export function Navbar({ activeTab, onTabChange, user, onLogout, health, isLoadi
   const isDatabaseConnected = health?.database === 'connected';
 
   const healthLabel = isLoadingHealth
-    ? 'Checking Status...'
+    ? 'Checking Status…'
     : isSystemOnline && isDatabaseConnected
       ? 'System Online / DB Connected'
       : isSystemOnline
         ? 'System Online / DB Disconnected'
         : 'System Offline';
 
+  const healthDotClass = isLoadingHealth
+    ? 'bg-zinc-400 animate-pulse'
+    : isSystemOnline && isDatabaseConnected
+      ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.65)]'
+      : isSystemOnline
+        ? 'bg-amber-400'
+        : 'bg-rose-400';
+
   return (
-    <header className="border-b border-white/15 bg-neutral-950">
-      <div className="mx-auto max-w-6xl px-6 pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center border border-white bg-white text-black">
-              <Shield className="h-4 w-4" />
-            </div>
-            <div>
-              <h1 className="text-base font-semibold tracking-tight">Vigil</h1>
-              <p className="text-[11px] uppercase tracking-widest text-neutral-400">
-                Webhook Ingest &amp; Dead-Letter Replay Console
-              </p>
-            </div>
-          </div>
+    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-black/70 backdrop-blur-xl">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 py-2.5">
+          {/* Left: Brand */}
+          <button
+            type="button"
+            onClick={() => onTabChange('overview')}
+            className="flex items-center gap-2.5 text-left focus:outline-none"
+          >
+            <VigilLogo className="h-7 w-7 shrink-0" />
+            <span className="text-[15px] font-semibold tracking-tight text-white">Vigil</span>
+          </button>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 border border-white/20 bg-black px-3 py-1.5 font-mono text-xs">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  isLoadingHealth
-                    ? 'bg-neutral-500 animate-pulse'
-                    : isSystemOnline && isDatabaseConnected
-                      ? 'bg-white'
-                      : 'border border-white bg-black'
-                }`}
-              />
-              <span>{healthLabel}</span>
+          {/* Center: Apple-style segmented pill switcher */}
+          <nav
+            aria-label="Primary navigation"
+            className="order-3 flex w-full items-center justify-center sm:order-2 sm:w-auto"
+          >
+            <div className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.08] bg-white/[0.04] p-1">
+              {NAVIGATION_TABS.map(({ id, label, isFeatured }) => {
+                const isActive = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => onTabChange(id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                      isActive
+                        ? 'bg-white text-black shadow-[0_1px_4px_rgba(0,0,0,0.45)]'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    <span>{label}</span>
+                    {isFeatured && (
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isActive ? 'bg-black' : 'bg-white/60'
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* Right: Health + User + Logout */}
+          <div className="order-2 flex items-center gap-2 sm:order-3">
+            <div
+              title={healthLabel}
+              className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-300"
+            >
+              <span className={`h-2 w-2 shrink-0 rounded-full ${healthDotClass}`} />
+              <span className="hidden lg:inline">{healthLabel}</span>
+              <span className="sr-only lg:hidden">{healthLabel}</span>
             </div>
 
-            <div className="flex items-center gap-2 border border-white/15 bg-black px-3 py-1.5 text-xs">
-              <UserIcon className="h-3.5 w-3.5 text-neutral-400" />
-              <span className="font-medium">{user.name}</span>
-              <span className="hidden font-mono text-neutral-400 sm:inline">({user.email})</span>
+            <div className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs md:inline-flex">
+              <span className="font-medium text-white">{user.name}</span>
+              <span className="hidden font-mono text-[11px] text-zinc-500 xl:inline">
+                {user.email}
+              </span>
             </div>
 
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex items-center gap-1.5 border border-white/25 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-white transition hover:bg-white hover:text-black"
+              title="Logout"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Logout
+              <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </div>
-
-        <nav className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-          {NAVIGATION_TABS.map(({ id, label, Icon, isFeatured }) => {
-            const isActive = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => onTabChange(id)}
-                className={`inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-medium uppercase tracking-wider transition ${
-                  isActive
-                    ? 'border-white text-white'
-                    : 'border-transparent text-neutral-400 hover:border-white/30 hover:text-white'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{label}</span>
-                {isFeatured && (
-                  <span
-                    className={`border px-1.5 py-0.5 font-mono text-[10px] leading-none ${
-                      isActive
-                        ? 'border-white bg-white text-black'
-                        : 'border-white/30 bg-black text-neutral-300'
-                    }`}
-                  >
-                    DEMO
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
       </div>
     </header>
   );

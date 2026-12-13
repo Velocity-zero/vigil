@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, Edit3, Plus, Power, Trash2 } from 'lucide-react';
+import { Check, Copy, Edit3, Plus, Trash2 } from 'lucide-react';
 import EndpointFormModal from '../components/EndpointFormModal';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -97,44 +97,44 @@ export function EndpointsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border border-white/20 bg-neutral-950 p-6">
+      <div className="vigil-glass flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6">
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wider">Webhook Endpoints</h2>
-          <p className="mt-1 text-xs text-neutral-400">
-            Configure ingest routes, forwarding target URLs, retry backoff policies, and DLQ alert emails.
+          <h2 className="text-base font-semibold tracking-tight text-white">Webhook Endpoints</h2>
+          <p className="mt-1 text-xs text-zinc-400">
+            Manage ingest routes, forwarding targets, retry backoff policies, and dead-letter alert emails.
           </p>
         </div>
 
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 border border-white bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200"
+          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-medium text-black transition hover:bg-zinc-200"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-3.5 w-3.5" />
           Create Endpoint
         </button>
       </div>
 
       {errorMessage && (
-        <div className="border border-white/30 bg-black p-3 font-mono text-xs text-neutral-200">
+        <div className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 font-mono text-xs text-rose-200">
           {errorMessage}
         </div>
       )}
 
       {isLoading ? (
-        <div className="border border-white/20 bg-neutral-950 p-12 text-center font-mono text-xs uppercase tracking-widest text-neutral-400">
-          Loading endpoints...
+        <div className="vigil-glass rounded-2xl px-6 py-16 text-center text-xs text-zinc-500">
+          Loading endpoints…
         </div>
       ) : endpoints.length === 0 ? (
-        <div className="border border-white/20 bg-neutral-950 p-12 text-center">
+        <div className="vigil-glass rounded-2xl px-6 py-16 text-center">
           <p className="text-sm font-medium text-white">No webhook endpoints registered yet</p>
-          <p className="mt-1 text-xs text-neutral-400">
+          <p className="mt-1.5 text-xs text-zinc-400">
             Create your first endpoint or jump to the Live Sandbox to auto-provision a demo route.
           </p>
           <button
             type="button"
             onClick={openCreateModal}
-            className="mt-5 inline-flex items-center gap-2 border border-white bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-black transition hover:bg-neutral-200"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-medium text-black transition hover:bg-zinc-200"
           >
             <Plus className="h-3.5 w-3.5" />
             Create First Endpoint
@@ -151,71 +151,98 @@ export function EndpointsPage() {
             return (
               <div
                 key={endpoint._id}
-                className="border border-white/20 bg-neutral-950 p-6 transition hover:border-white/40"
+                className="vigil-glass rounded-2xl p-6 transition hover:border-white/[0.14]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <h3 className="text-base font-semibold">{endpoint.name}</h3>
+                  <div className="min-w-0 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h3 className="text-base font-semibold tracking-tight text-white">
+                        {endpoint.name}
+                      </h3>
+
                       <span
-                        className={`border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider ${
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${
                           endpoint.isActive
-                            ? 'border-white bg-white text-black font-semibold'
-                            : 'border-white/30 bg-black text-neutral-400'
+                            ? 'border-white/[0.08] bg-white/[0.04] text-zinc-100'
+                            : 'border-white/[0.07] bg-white/[0.02] text-zinc-500'
                         }`}
                       >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            endpoint.isActive ? 'bg-emerald-400' : 'bg-zinc-500'
+                          }`}
+                        />
                         {endpoint.isActive ? 'ACTIVE' : 'PAUSED'}
                       </span>
                     </div>
 
-                    <p className="font-mono text-xs text-neutral-400 break-all">
-                      Target: <span className="text-neutral-200">{endpoint.targetUrl}</span>
+                    <p className="font-mono text-xs text-zinc-400 break-all">
+                      Target: <span className="text-zinc-200">{endpoint.targetUrl}</span>
                     </p>
 
-                    <p className="font-mono text-xs text-neutral-400">
-                      Policy: {endpoint.retryPolicy?.strategy || 'EXPONENTIAL'} ·{' '}
-                      {endpoint.retryPolicy?.maxRetries ?? 3} retries ·{' '}
-                      {endpoint.retryPolicy?.baseDelaySec ?? 10}s base · Alerts:{' '}
-                      {endpoint.alertEmail || 'none'}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-500">
+                      <span className="rounded-full border border-white/[0.07] bg-white/[0.02] px-2.5 py-0.5 text-zinc-300">
+                        {endpoint.retryPolicy?.strategy || 'EXPONENTIAL'} ·{' '}
+                        {endpoint.retryPolicy?.maxRetries ?? 3} retries ·{' '}
+                        {endpoint.retryPolicy?.baseDelaySec ?? 10}s base
+                      </span>
+                      <span>Alerts: {endpoint.alertEmail || 'none'}</span>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {/* Smooth Apple-style Active/Paused toggle switch */}
                     <button
                       type="button"
+                      role="switch"
+                      aria-checked={endpoint.isActive}
                       disabled={isBusy}
                       onClick={() => handleToggleActive(endpoint)}
-                      className="inline-flex items-center gap-1.5 border border-white/25 bg-black px-3 py-1.5 text-xs uppercase tracking-wider text-white transition hover:bg-white hover:text-black disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:text-white disabled:opacity-50"
                     >
-                      <Power className="h-3.5 w-3.5" />
-                      {endpoint.isActive ? 'Pause' : 'Activate'}
+                      <span>{endpoint.isActive ? 'Pause' : 'Activate'}</span>
+                      <span
+                        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition ${
+                          endpoint.isActive
+                            ? 'border-white/20 bg-white'
+                            : 'border-white/[0.12] bg-white/[0.08]'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-2.5 w-2.5 rounded-full transition-transform ${
+                            endpoint.isActive
+                              ? 'translate-x-3.5 bg-black'
+                              : 'translate-x-0.5 bg-zinc-400'
+                          }`}
+                        />
+                      </span>
                     </button>
 
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => openEditModal(endpoint)}
-                      className="inline-flex items-center gap-1.5 border border-white/25 bg-black px-3 py-1.5 text-xs uppercase tracking-wider text-white transition hover:bg-white hover:text-black disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white disabled:opacity-50"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       Edit
                     </button>
 
                     {isConfirmingDelete ? (
-                      <div className="inline-flex items-center gap-1.5 border border-white bg-black px-2 py-1">
-                        <span className="font-mono text-[11px] text-neutral-200">Delete?</span>
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/30 bg-rose-500/10 px-2.5 py-1">
+                        <span className="text-[11px] font-medium text-rose-200">Delete?</span>
                         <button
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleDeleteConfirmed(endpoint._id)}
-                          className="bg-white px-2 py-0.5 text-[11px] font-semibold uppercase text-black hover:bg-neutral-200"
+                          className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-black hover:bg-zinc-200"
                         >
                           Confirm
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId('')}
-                          className="border border-white/25 px-2 py-0.5 text-[11px] uppercase text-neutral-300 hover:text-white"
+                          className="rounded-full px-2 py-0.5 text-[11px] text-zinc-300 hover:text-white"
                         >
                           Cancel
                         </button>
@@ -225,7 +252,7 @@ export function EndpointsPage() {
                         type="button"
                         disabled={isBusy}
                         onClick={() => setConfirmDeleteId(endpoint._id)}
-                        className="inline-flex items-center gap-1.5 border border-white/25 bg-black px-3 py-1.5 text-xs uppercase tracking-wider text-white transition hover:bg-white hover:text-black disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-200 disabled:opacity-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Delete
@@ -234,20 +261,25 @@ export function EndpointsPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-white/15 bg-black px-4 py-2.5">
+                {/* Recessed Ingest URL Code Bar */}
+                <div className="vigil-well mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-2.5">
                   <div className="min-w-0 flex-1">
-                    <span className="mr-2 font-mono text-[11px] uppercase tracking-wider text-neutral-500">
+                    <span className="mr-2.5 text-[11px] font-medium text-zinc-500">
                       Ingest URL
                     </span>
-                    <span className="font-mono text-xs text-white break-all">{ingestUrl}</span>
+                    <span className="font-mono text-xs text-zinc-200 break-all">{ingestUrl}</span>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => handleCopyIngestUrl(endpoint)}
-                    className="inline-flex items-center gap-1.5 border border-white/25 px-3 py-1 text-xs uppercase tracking-wider text-white transition hover:bg-white hover:text-black"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1 text-xs font-medium text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
                   >
-                    {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {isCopied ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
                     {isCopied ? 'Copied' : 'Copy URL'}
                   </button>
                 </div>
