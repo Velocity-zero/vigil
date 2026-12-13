@@ -6,8 +6,6 @@ import { useAuth } from '../context/AuthContext';
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() || '';
 
-const CAPABILITY_PILLS = ['202 Async Ingest', 'Exponential Backoff', 'HMAC-SHA256'];
-
 export function LoginPage() {
   const { loginWithGoogle, loginAsDemo, authError } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,9 +65,7 @@ export function LoginPage() {
         <div className="flex flex-col items-center text-center">
           <VigilLogo className="h-12 w-12" />
           <h1 className="mt-4 text-2xl font-semibold tracking-tight text-white">Vigil</h1>
-          <p className="mt-1.5 text-sm text-zinc-400">
-            Webhook Ingest &amp; Dead-Letter Replay Console
-          </p>
+          <p className="mt-1.5 text-sm text-zinc-400">Never drop a webhook.</p>
         </div>
 
         <div className="mt-8 space-y-4">
@@ -121,23 +117,6 @@ export function LoginPage() {
               {authError}
             </div>
           )}
-        </div>
-
-        <div className="mt-8 border-t border-white/[0.07] pt-5 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
-            {CAPABILITY_PILLS.map((label) => (
-              <span
-                key={label}
-                className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-0.5 font-mono text-[11px] text-zinc-400"
-              >
-                {label}
-              </span>
-            ))}
-          </div>
-
-          <p className="text-center text-[11px] text-zinc-500">
-            HTTP-only JWT session · MongoDB Atlas
-          </p>
         </div>
       </section>
     </main>

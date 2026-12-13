@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, Play, RefreshCw, X } from 'lucide-react';
+import { Check, Copy, RefreshCw, X } from 'lucide-react';
 import { fetchEventDetails, replayEvent } from '../services/apiClient';
+import ReplayButton from './ReplayButton';
 import { StatusBadge, formatRetryCountdown, formatTimestamp } from './StatusBadge';
 
 function getAttemptDotClass(httpStatus) {
@@ -17,7 +18,6 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
   const [eventData, setEventData] = useState(null);
   const [attempts, setAttempts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isReplaying, setIsReplaying] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [activeJsonTab, setActiveJsonTab] = useState('payload');
   const [copiedJson, setCopiedJson] = useState(false);
@@ -54,8 +54,7 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
   }, [eventData?.status, loadDetails]);
 
   async function handleReplay() {
-    if (!eventId || isReplaying) return;
-    setIsReplaying(true);
+    if (!eventId) return;
     setErrorMessage('');
 
     try {
@@ -64,8 +63,7 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
       onReplayed?.();
     } catch (error) {
       setErrorMessage(error.response?.data?.error || 'Replay failed');
-    } finally {
-      setIsReplaying(false);
+      throw error;
     }
   }
 
@@ -104,19 +102,14 @@ export function EventInspectorModal({ eventId, onClose, onReplayed }) {
               Refresh
             </button>
 
-            <button
-              type="button"
-              onClick={handleReplay}
-              disabled={isLoading || isReplaying}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-medium text-black transition hover:bg-zinc-200 disabled:opacity-50"
-            >
-              {isReplaying ? (
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Play className="h-3.5 w-3.5" />
-              )}
-              {isReplaying ? 'Replaying…' : 'Replay Event'}
-            </button>
+            <ReplayButton
+              size="md"
+              idleLabel="Replay Event"
+              replayingLabel="Replaying…"
+              doneLabel="Replayed"
+              disabled={isLoading}
+              onReplay={handleReplay}
+            />
 
             <button
               type="button"

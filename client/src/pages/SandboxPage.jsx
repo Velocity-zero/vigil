@@ -3,9 +3,7 @@ import {
   CreditCard,
   Eye,
   Lock,
-  Play,
   Plus,
-  RefreshCw,
   RotateCcw,
   Server,
   ShieldCheck,
@@ -13,6 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 import EventInspectorModal from '../components/EventInspectorModal';
+import ReplayButton from '../components/ReplayButton';
 import {
   StatusBadge,
   formatRetryCountdown,
@@ -75,7 +74,6 @@ export function SandboxPage() {
   const [isCreatingDemo, setIsCreatingDemo] = useState(false);
   const [isSendingPayment, setIsSendingPayment] = useState(false);
   const [isUpdatingMode, setIsUpdatingMode] = useState(false);
-  const [replayingId, setReplayingId] = useState('');
   const [inspectedEventId, setInspectedEventId] = useState('');
 
   const [ingestFeedback, setIngestFeedback] = useState(null);
@@ -226,14 +224,13 @@ export function SandboxPage() {
   }
 
   async function handleInlineReplay(eventId) {
-    setReplayingId(eventId);
+    setErrorMessage('');
     try {
       await replayEvent(eventId);
       await loadSandboxData();
     } catch (error) {
       setErrorMessage(error.response?.data?.error || 'Replay failed');
-    } finally {
-      setReplayingId('');
+      throw error;
     }
   }
 
@@ -327,7 +324,7 @@ export function SandboxPage() {
 
                 {selectedEndpoint && !selectedEndpoint.isActive && (
                   <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2.5 font-mono text-xs text-amber-200">
-                    This endpoint is currently PAUSED and will return 404 on ingest. Activate it in the Endpoints tab or select an active endpoint.
+                    This endpoint is currently PAUSED and will return 404 on ingest. Resume it in the Endpoints tab or select an active endpoint.
                   </div>
                 )}
 
@@ -528,7 +525,6 @@ export function SandboxPage() {
         ) : (
           <div className="divide-y divide-white/[0.06]">
             {recentEvents.map((event) => {
-              const isReplaying = replayingId === event._id;
               return (
                 <div
                   key={event._id}
@@ -565,19 +561,7 @@ export function SandboxPage() {
                       Inspect
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleInlineReplay(event._id)}
-                      disabled={isReplaying}
-                      className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-medium text-black transition hover:bg-zinc-200 disabled:opacity-50"
-                    >
-                      {isReplaying ? (
-                        <RefreshCw className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Play className="h-3 w-3" />
-                      )}
-                      Replay
-                    </button>
+                    <ReplayButton onReplay={() => handleInlineReplay(event._id)} />
                   </div>
                 </div>
               );

@@ -4,11 +4,11 @@ import {
   ChevronRight,
   Eye,
   FlaskConical,
-  Play,
   RefreshCw,
   Webhook,
 } from 'lucide-react';
 import EventInspectorModal from '../components/EventInspectorModal';
+import ReplayButton from '../components/ReplayButton';
 import {
   StatusBadge,
   formatRetryCountdown,
@@ -42,7 +42,6 @@ export function DashboardPage({ onNavigateTab }) {
   const [autoRefresh, setAutoRefresh] = useState(true);
 
   const [isLoading, setIsLoading] = useState(true);
-  const [replayingEventId, setReplayingEventId] = useState('');
   const [inspectedEventId, setInspectedEventId] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -103,15 +102,13 @@ export function DashboardPage({ onNavigateTab }) {
   }, [autoRefresh, loadDashboardData]);
 
   async function handleReplayClick(eventId) {
-    setReplayingEventId(eventId);
     setErrorMessage('');
     try {
       await replayEvent(eventId);
       await loadDashboardData();
     } catch (error) {
       setErrorMessage(error.response?.data?.error || 'Replay request failed');
-    } finally {
-      setReplayingEventId('');
+      throw error;
     }
   }
 
@@ -334,7 +331,6 @@ export function DashboardPage({ onNavigateTab }) {
               </thead>
               <tbody className="divide-y divide-white/[0.06]">
                 {events.map((event) => {
-                  const isReplaying = replayingEventId === event._id;
                   return (
                     <tr key={event._id} className="transition hover:bg-white/[0.03]">
                       <td className="whitespace-nowrap px-5 py-3.5 font-mono text-[11px] text-zinc-400">
@@ -375,19 +371,7 @@ export function DashboardPage({ onNavigateTab }) {
                             <Eye className="h-3 w-3" />
                             Inspect
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleReplayClick(event._id)}
-                            disabled={isReplaying}
-                            className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-medium text-black transition hover:bg-zinc-200 disabled:opacity-50"
-                          >
-                            {isReplaying ? (
-                              <RefreshCw className="h-3 w-3 animate-spin" />
-                            ) : (
-                              <Play className="h-3 w-3" />
-                            )}
-                            Replay
-                          </button>
+                          <ReplayButton onReplay={() => handleReplayClick(event._id)} />
                         </div>
                       </td>
                     </tr>

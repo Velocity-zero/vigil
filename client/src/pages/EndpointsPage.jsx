@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, Edit3, Plus, Trash2 } from 'lucide-react';
+import { Check, Copy, Edit3, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import EndpointFormModal from '../components/EndpointFormModal';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -191,31 +191,32 @@ export function EndpointsPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {/* Smooth Apple-style Active/Paused toggle switch */}
                     <button
                       type="button"
-                      role="switch"
-                      aria-checked={endpoint.isActive}
                       disabled={isBusy}
                       onClick={() => handleToggleActive(endpoint)}
-                      className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:text-white disabled:opacity-50"
+                      title={
+                        endpoint.isActive
+                          ? 'Pause webhook ingestion for this endpoint'
+                          : 'Resume webhook ingestion for this endpoint'
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
+                        endpoint.isActive
+                          ? 'border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
+                          : 'border-emerald-400/25 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400/40 hover:bg-emerald-500/20 hover:text-white'
+                      }`}
                     >
-                      <span>{endpoint.isActive ? 'Pause' : 'Activate'}</span>
-                      <span
-                        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition ${
-                          endpoint.isActive
-                            ? 'border-white/20 bg-white'
-                            : 'border-white/[0.12] bg-white/[0.08]'
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-2.5 w-2.5 rounded-full transition-transform ${
-                            endpoint.isActive
-                              ? 'translate-x-3.5 bg-black'
-                              : 'translate-x-0.5 bg-zinc-400'
-                          }`}
-                        />
-                      </span>
+                      {endpoint.isActive ? (
+                        <>
+                          <Pause className="h-3.5 w-3.5" />
+                          Pause
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-3.5 w-3.5" />
+                          Resume
+                        </>
+                      )}
                     </button>
 
                     <button
