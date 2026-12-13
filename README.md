@@ -246,7 +246,7 @@ Verify the stack:
 
 - **In-Memory Fault Simulator:** Built-in Fault Simulator state (`mode`, `subscriptionStatus`, `lastOrder`) in `simulatorController.js` is stored in memory—it resets on server restart and is designed for single-instance demos.
 - **Single-Process Retry Scheduler:** `retryScheduler.js` uses a single-process 5-second MongoDB poller (`setInterval`); a multi-instance production deployment would migrate to a distributed queue/worker (Kafka, BullMQ, or Redis Streams) to avoid duplicate polling or coordination overhead.
-- **Render Cold Starts:** On free-tier Render hosting, the backend spins down after 15 minutes of inactivity, so the first request after idle may take ~30 seconds to cold-start.
+- **Render Cold Starts & Outbound SMTP Block:** On free-tier Render hosting, the backend spins down after 15 minutes of inactivity (~30s cold start), and Render blocks outbound SMTP ports (`25`, `465`, `587`). To deliver real DLQ emails from Render Free tier, `alertService.js` supports the HTTPS port `443` **Resend REST API** (`RESEND_API_KEY`) while retaining Nodemailer Gmail SMTP (`ALERT_EMAIL_USER` / `ALERT_EMAIL_PASS`) for local development and `[AlertService - Dry Run]` as a zero-crash fallback.
 - **Optional OAuth Configuration:** Google Sign-In is disabled unless `VITE_GOOGLE_CLIENT_ID` (client) and `GOOGLE_CLIENT_ID` (server) are configured; the 1-click Demo Developer login works out-of-the-box.
 - **Database Requirement:** Startup requires an active MongoDB connection; `server.js` exits if `connectDatabase()` fails.
 

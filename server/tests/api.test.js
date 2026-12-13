@@ -5,6 +5,7 @@ import request from 'supertest';
 import app from '../src/app.js';
 import { verifyHmacSignature } from '../src/controllers/ingestController.js';
 import Endpoint from '../src/models/Endpoint.js';
+import { resolveConsoleUrl, sendDeadLetterAlert } from '../src/services/alertService.js';
 import {
   calculateRetryDelaySeconds,
   classifyDeliveryOutcome,
@@ -146,5 +147,90 @@ describe('Vigil API Integration & Unit Tests', () => {
     assert.equal(timeoutExhausted.status, 'DEAD_LETTER');
     assert.equal(timeoutExhausted.lastError, 'Request timed out after 4000ms');
     assert.equal(timeoutExhausted.shouldAlert, true);
+  });
+
+  it('resolveConsoleUrl prefers HTTPS production origin from comma-separated CLIENT_URL', () => {
+    assert.equal(
+      resolveConsoleUrl('http://localhost:5173,https://vigil-two-pink.vercel.app'),
+      'https://vigil-two-pink.vercel.app'
+    );
+    assert.equal(resolveConsoleUrl('http://localhost:5173'), 'http://localhost:5173');
+    assert.equal(resolveConsoleUrl(''), 'http://localhost:5173');
+  });
+
+  it('sendDeadLetterAlert uses Resend HTTPS API when RESEND_API_KEY is set and falls back cleanly on errors', async () => {
+    const prevEnv = {
+      RESEND_API_KEY: process.env.RESEND_API_KEY,
+      RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
+      ALERT_EMAIL_USER: process.env.ALERT_EMAIL_USER,
+      ALERT_EMAIL_PASS: process.env.ALERT_EMAIL_PASS,
+      CLIENT_URL: process.env.CLIENT_URL,
+    };
+
+    try {
+      delete process.env.RESEND_API_KEY;
+      delete process.env.ALERT_EMAIL_USER;
+      delete process.env.ALERT_EMAIL_PASS;
+
+      const dryRunResult = await sendDeadLetterAlert({
+        endpoint: { name: 'Demo', slug: 'demo-1', targetUrl: 'https://example.com', alertEmail: 'ops@example.com' },
+        event: { _id: 'evt_dry', attemptCount: 1 },
+        reason: 'HTTP 400',
+      });
+      assert.deepEqual(dryRunResult, { transport: 'dry-run', sent: false });
+
+      process.env.RESEND_API_KEY = 're_test_key_123';
+      process.env.CLIENT_URL = 'http://localhost:5173,https://vigil-two-pink.vercel.app';
+
+      let capturedUrl = '';
+      let capturedHeaders = {};
+      let capturedBody = null;
+
+      mock.method(globalThis, 'fetch', async (url, options) => {
+        capturedUrl = url;
+        capturedHeaders = options.headers;
+        capturedBody = JSON.parse(options.body);
+        return { ok: true, status: 200, text: async () => '{"id":"email_123"}' };
+      });
+
+      const resendResult = await sendDeadLetterAlert({
+        endpoint: {
+          name: 'Razorpay Payments',
+          slug: 'razorpay-1',
+          targetUrl: 'https://vigil-api-gtfd.onrender.com/api/simulator/mock-target',
+          alertEmail: 'ops@example.com',
+        },
+        event: { _id: 'evt_resend_1', attemptCount: 1 },
+        reason: 'HTTP 400',
+      });
+
+      assert.deepEqual(resendResult, { transport: 'resend', sent: true });
+      assert.equal(capturedUrl, 'https://api.resend.com/emails');
+      assert.equal(capturedHeaders.Authorization, 'Bearer re_test_key_123');
+      assert.deepEqual(capturedBody.to, ['ops@example.com']);
+      assert.ok(capturedBody.text.includes('https://vigil-two-pink.vercel.app'));
+
+      mock.restoreAll();
+      mock.method(globalThis, 'fetch', async () => ({
+        ok: false,
+        status: 500,
+        text: async () => 'upstream error',
+      }));
+
+      const failedResult = await sendDeadLetterAlert({
+        endpoint: { name: 'Razorpay', slug: 'razorpay-1', targetUrl: 'https://example.com', alertEmail: 'ops@example.com' },
+        event: { _id: 'evt_resend_fail', attemptCount: 1 },
+        reason: 'HTTP 400',
+      });
+      assert.deepEqual(failedResult, { transport: 'resend', sent: false });
+    } finally {
+      for (const [key, value] of Object.entries(prevEnv)) {
+        if (value === undefined) {
+          delete process.env[key];
+        } else {
+          process.env[key] = value;
+        }
+      }
+    }
   });
 });

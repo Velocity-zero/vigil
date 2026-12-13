@@ -61,8 +61,10 @@ npm run build
 | `JWT_SECRET` | Secret signing key for `vigil_token` JWTs | Strong 32+ character random string |
 | `CLIENT_URL` | Comma-separated allowed CORS origins (`app.js`) | `http://localhost:5173,https://vigil-two-pink.vercel.app` |
 | `GOOGLE_CLIENT_ID` | Optional Google OAuth client ID for `OAuth2Client` | Your Google OAuth Client ID (if enabled) |
-| `ALERT_EMAIL_USER` | Optional Gmail address for Nodemailer DLQ alerts | Falls back to `[AlertService - Dry Run]` if unset/placeholder |
-| `ALERT_EMAIL_PASS` | Optional Gmail App Password for DLQ alert emails | Falls back to `[AlertService - Dry Run]` if unset/placeholder |
+| `RESEND_API_KEY` | Optional Resend API key for HTTPS (port 443) DLQ alerts on Render Free tier | `re_...` (recommended on Render Free tier since outbound SMTP 25/465/587 is blocked) |
+| `RESEND_FROM_EMAIL` | Optional sender header for Resend API | Defaults to `Vigil Alerts <onboarding@resend.dev>` |
+| `ALERT_EMAIL_USER` | Optional Gmail address for local Nodemailer SMTP DLQ alerts | Used when `RESEND_API_KEY` is unset; falls back to `[AlertService - Dry Run]` |
+| `ALERT_EMAIL_PASS` | Optional Gmail App Password for local Nodemailer SMTP DLQ alerts | Used when `RESEND_API_KEY` is unset; falls back to `[AlertService - Dry Run]` |
 
 ### Frontend (`client/` on Vercel — `https://vigil-two-pink.vercel.app`)
 - **Root Directory:** `client` | **Framework:** Vite | **SPA Routing:** `client/vercel.json` rewrites `/(.*)` to `/index.html`.
